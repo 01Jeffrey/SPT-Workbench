@@ -1,0 +1,614 @@
+{
+  "DisplayName": "Shoreline (TarkovData)",
+  "Author": "Shebuka",
+  "AuthorLink": "https://github.com/TarkovTracker/tarkovdata/",
+  "MapInternalNames": [ "Shoreline" ],
+  "CoordinateRotation": 180,
+  "Bounds": {
+    "Min": {"x": -1060, "y": -415},
+    "Max": {"x": 508, "y": 622}
+  },
+  "DefaultLevel": 0,
+  "Layers": {
+    "Underground": {
+      "Level": -1,
+      "ImagePath": "Maps/Shoreline_TarkovData/Layers/Shoreline-Underground_Level.svg",
+      "TesselationIndex": 0,
+      "ImageBounds": {
+        "Min": {"x": -1060, "y": -415},
+        "Max": {"x": 508, "y": 622}
+      },
+      "GameBounds": [
+        {   // west wing
+          "Min": {"x": -237, "y": -104, "z": -100},
+          "Max": {"x": -137, "y": -68, "z": -5}
+        },
+        {   // admin
+          "Min": {"x": -268, "y": -163, "z": -100},
+          "Max": {"x": -234, "y": -134, "z": -5}
+        }
+      ]
+    },
+    "Ground Floor": {
+      "Level": 0,
+      "ImagePath": "Maps/Shoreline_TarkovData/Layers/Shoreline-Ground_Level.svg",
+      "TesselationIndex": 2,
+      "ImageBounds": {
+        "Min": {"x": -1060, "y": -415},
+        "Max": {"x": 508, "y": 622}
+      },
+      "GameBounds": [
+        {
+          "Min": {"x": -1060, "y": -415, "z": -100},
+          "Max": {"x": 508, "y": 622, "z": 100}
+        }
+      ]
+    },
+    "2nd Floor": {
+      "Level": 1,
+      "ImagePath": "Maps/Shoreline_TarkovData/Layers/Shoreline-Second_Floor.svg",
+      "TesselationIndex": 0,
+      "ImageBounds": {
+        "Min": {"x": -1060, "y": -415},
+        "Max": {"x": 508, "y": 622}
+      },
+      "GameBounds": [
+        {
+          "Min": {"x": -375, "y": -178, "z": -1},
+          "Max": {"x": -128, "y": -55, "z": 2}
+        }
+      ]
+    },
+    "3rd Floor": {
+      "Level": 2,
+      "ImagePath": "Maps/Shoreline_TarkovData/Layers/Shoreline-Third_Floor.svg",
+      "TesselationIndex": 0,
+      "ImageBounds": {
+        "Min": {"x": -1060, "y": -415},
+        "Max": {"x": 508, "y": 622}
+      },
+      "GameBounds": [
+        {
+          "Min": {"x": -375, "y": -178, "z": 2},
+          "Max": {"x": -128, "y": -55, "z": 100}
+        }
+      ]
+    }
+  },
+  "Labels": [
+    {
+      "Text": "Resort",
+      "Position": {"x": -252, "y": -71.2, "z": -3},
+      "FontSize": 16
+    },
+    {
+      "Text": "Power Station",
+      "Position": {"x": -215.8, "y": 178.4, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Gas Station",
+      "Position": {"x": -189.3, "y": 420, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Weather Station",
+      "Position": {"x": -496, "y": 257, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Radio Tower",
+      "Position": {"x": -708.9, "y": 93.9, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Swamp",
+      "Position": {"x": 326, "y": -118.5, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Village",
+      "Position": {"x": 418.4, "y": 118, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Cabins",
+      "Position": {"x": 288, "y": 144, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Cottages",
+      "Position": {"x": 128, "y": 93, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Tank Bridge",
+      "Position": {"x": -355, "y": 188, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Pier",
+      "Position": {"x": -338.6, "y": 525, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Scav Island",
+      "Position": {"x": 216, "y": 424, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Bus Stop",
+      "Position": {"x": -96, "y": -6, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Construction",
+      "Position": {"x": 52, "y": 134, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Bunker",
+      "Position": {"x": -153, "y": -290, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Crane",
+      "Position": {"x": -625, "y": 484, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "Scav Farm",
+      "Position": {"x": -622, "y": -202, "z": 0},
+      "FontSize": 16
+    },
+    {
+      "Text": "West Wing",
+      "Position": {"x": -171, "y": -83, "z": -3},
+      "FontSize": 16
+    },
+    {
+      "Text": "East Wing",
+      "Position": {"x": -329, "y": -83, "z": -3},
+      "FontSize": 16
+    },
+    {
+      "Text": "Admin",
+      "Position": {"x": -252, "y": -146, "z": -3},
+      "FontSize": 16
+    }
+  ],
+  "StaticMarkers": [
+    {
+      "Text": "Lighthouse",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -458.1507, "y": 567.2876, "z": -54.289978 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.460784316, "b": 0.007843138, "a": 1.0 }
+    },
+    {
+      "Text": "Ruined Road",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": 366.62, "y": 332.51, "z": -61.12998 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.460784316, "b": 0.007843138, "a": 1.0 }
+    },
+    {
+      "Text": "East Wing Gym Entrance",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -296.9457, "y": -100.892, "z": -6.629977 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.460784316, "b": 0.007843138, "a": 1.0 }
+    },
+    {
+      "Text": "Admin Basement",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -256.87, "y": -149.78238, "z": -7.7079773 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.460784316, "b": 0.007843138, "a": 1.0 }
+    },
+    {
+      "Text": "Smugglers' Path (Co-op)",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -729.4, "y": -255.1, "z": -26 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.460784316, "b": 0.007843138, "a": 1.0 }
+    },
+    {
+      "Text": "Road to North V-Ex",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -543.26404, "y": -379.65137, "z": -16.842016 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 0.0, "g": 1.0, "b": 0.0, "a": 1.0 }
+    },
+    {
+      "Text": "Road to Customs",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -859.05, "y": 0.49, "z": -42.07 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 0.0, "g": 1.0, "b": 0.0, "a": 1.0 }
+    },
+    {
+      "Text": "Railway Bridge",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -1025.05, "y": 297.65, "z": -60.79 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 0.0, "g": 1.0, "b": 0.0, "a": 1.0 }
+    },
+    {
+      "Text": "Tunnel",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": 376.36, "y": 319.25, "z": -55.939976 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 0.0, "g": 1.0, "b": 0.0, "a": 1.0 }
+    },
+    {
+      "Text": "Path to Lighthouse",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": 448.9, "y": -254.6, "z": -44.7 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 0.0, "g": 1.0, "b": 0.0, "a": 1.0 }
+    },
+    {
+      "Text": "Pier Boat",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -332.5907, "y": 561.2576, "z": -66.11997 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 0.0, "g": 1.0, "b": 0.0, "a": 1.0 }
+    },
+    {
+      "Text": "Climber's Trail",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -214.3, "y": -361.8, "z": -1 },
+      "Category": "Extract",
+      "ShowInRaid": false,
+      "Color": { "r": 0.0, "g": 1.0, "b": 0.0, "a": 1.0 }
+    },
+    {
+      "Text": "Transit to Lighthouse",
+      "ImagePath": "Markers/transit.png",
+      "Position": { "x": 417.2, "y": -217.5, "z": -56.1 },
+      "Category": "Transit",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.368627429, "b": 0.00627450971, "a": 1.0 }
+    },
+    {
+      "Text": "Transit to Terminal",
+      "ImagePath": "Markers/transit.png",
+      "Position": { "x": -965.82, "y": 364.49, "z": -57.52 },
+      "Category": "Transit",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.368627429, "b": 0.00627450971, "a": 1.0 }
+    },
+    {
+      "Text": "Transit to Labyrinth",
+      "ImagePath": "Markers/transit.png",
+      "Position": { "x": -197.958, "y": -81.085, "z": -9.867 },
+      "Category": "Transit",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.368627429, "b": 0.00627450971, "a": 1.0 }
+    },
+    {
+      "Text": "Transit to Icebreaker",
+      "ImagePath": "Markers/transit.png",
+      "Position": { "x": -315.7, "y": 525.71, "z": -63.66 },
+      "Category": "Transit",
+      "ShowInRaid": false,
+      "Color": { "r": 1.0, "g": 0.368627429, "b": 0.00627450971, "a": 1.0 }
+    },
+    {
+      "Text": "Mountain Bunker",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -390.95602, "y": -385.721, "z": -2.5500002 },
+      "Category": "Secret",
+      "ShowInRaid": false,
+      "Color": { "r": 0.1, "g": 0.6, "b": 0.6, "a": 1.0 }
+    },
+    {
+      "Text": "HEP Station Storage Room",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -220.35378, "y": 185.89929, "z": -33.851036 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5d8e15b686f774445103b190"
+    },
+    {
+      "Text": "HEP Station Storage Room",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -220.69127, "y": 193.70491, "z": -33.847034 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5d8e15b686f774445103b190"
+    },
+    {
+      "Text": "SMW Car",
+      "ImagePath": "Markers/car_door.png",
+      "Position": { "x": 157.35205, "y": 133.891, "z": -47.385933 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0eb38b86f774153b320eb0"
+    },
+    {
+      "Text": "Cottage Back Door",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": 102.534, "y": 102.73135, "z": -47.257862 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0eb6ac86f7743124037a28"
+    },
+    {
+      "Text": "West Wing Room 203",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -229.59407, "y": -92.90576, "z": 0.12924957 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a144dfd86f77445cb5a0982"
+    },
+    {
+      "Text": "West Wing Room 216",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -179.3651, "y": -80.91177, "z": 0.12924957 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0ee30786f774023b6ee08f"
+    },
+    {
+      "Text": "West Wing Room 306",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -216.8911, "y": -92.92575, "z": 3.0230484 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a13f46386f7741dd7384b04"
+    },
+    {
+      "Text": "West Wing Room 220",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -166.67207, "y": -80.91177, "z": 0.12924957 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0ee34586f774023b6ee092"
+    },
+    {
+      "Text": "East Wing Room 206",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -285.84308, "y": -92.88776, "z": 0.12704468 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0ee4b586f7743698200d22"
+    },
+    {
+      "Text": "East Wing Room 205",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -281.6781, "y": -92.88776, "z": 0.13746643 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a144bdb86f7741d374bbde0"
+    },
+    {
+      "Text": "East Wing Room 313",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -313.84998, "y": -84.47623, "z": 3.0220413 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0eecf686f7740350630097"
+    },
+    {
+      "Text": "Utility Room",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -142.56908, "y": -79.92575, "z": 3.0500488 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0ea79b86f7741d4a35298e"
+    },
+    {
+      "Text": "West Wing Room 218",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -173.99797, "y": -84.50223, "z": 0.12924957 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a13eebd86f7746fd639aa93"
+    },
+    {
+      "Text": "East Wing Room 328",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -357.28906, "y": -79.91577, "z": 3.0220413 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0eee1486f77402aa773226"
+    },
+    {
+      "Text": "East Wing Room 226",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -351.92596, "y": -84.47623, "z": 0.12704468 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a13f35286f77413ef1436b0"
+    },
+    {
+      "Text": "East Wing Office 107",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -333.76672, "y": -79.95804, "z": -2.7020035 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0ea64786f7741707720468"
+    },
+    {
+      "Text": "West Wing Room 205",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -221.05907, "y": -92.90576, "z": 0.12924957 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0ec6d286f7742c0b518fb5"
+    },
+    {
+      "Text": "East Wing Room 222",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -343.39795, "y": -84.47623, "z": 0.12704468 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a13f24186f77410e57c5626"
+    },
+    {
+      "Text": "West Wing Room 112",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -189.17332, "y": -85.448975, "z": -2.6958008 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0dc95c86f77452440fc675"
+    },
+    {
+      "Text": "West Wing Room 104",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -157.43333, "y": -85.448975, "z": -2.6958008 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0dc45586f7742f6b0b73e3"
+    },
+    {
+      "Text": "West Wing Room 219",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -170.8391, "y": -80.91177, "z": 0.12924957 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a13ef0686f7746e5a411744"
+    },
+    {
+      "Text": "East Wing Room 308",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -294.37207, "y": -92.88776, "z": 3.0220413 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a145d7b86f7744cbb6f4a13"
+    },
+    {
+      "Text": "East Wing Room 310",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -303.3971, "y": -81.460754, "z": 3.0220413 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0eec9686f77402ac5c39f2"
+    },
+    {
+      "Text": "West Wing Room 301",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -229.20177, "y": -100.165924, "z": 3.0230484 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a13ef7e86f7741290491063"
+    },
+    {
+      "Text": "West Wing Room 222",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -161.30797, "y": -84.50223, "z": 0.12924957 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a1452ee86f7746f33111763"
+    },
+    {
+      "Text": "Utility Room",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -142.56908, "y": -79.91675, "z": 0.15625 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0ea79b86f7741d4a35298e"
+    },
+    {
+      "Text": "East Wing Room 306",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -285.84308, "y": -92.88776, "z": 3.0220413 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a145d4786f7744cbb6f4a12"
+    },
+    {
+      "Text": "East Wing Room 316",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -323.37506, "y": -80.89276, "z": 3.0220413 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a145ebb86f77458f1796f05"
+    },
+    {
+      "Text": "East Wing Room 314",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -318.00696, "y": -84.47623, "z": 3.0220413 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0eed4386f77405112912aa"
+    },
+    {
+      "Text": "East Wing Sanitar's Office",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -323.5467, "y": -79.96103, "z": -2.7020035 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5eff09cd30a7dc22fd1ddfed"
+    },
+    {
+      "Text": "West Wing Room 223",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -165.46593, "y": -84.50223, "z": 0.12924957 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0ee37f86f774023657a86f"
+    },
+    {
+      "Text": "Voron's hideout",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -239.81071, "y": 197.05177, "z": -39.778732 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "664d3ddfdda2e85aca370d75"
+    },
+    {
+      "Text": "Knossos LLC Facility Door",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -197.04225, "y": -79.968994, "z": -5.9640045 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "679b9716597ba2ed120c3d3f"
+    },
+    {
+      "Text": "Health Resort Management Office Safe",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -266.10522, "y": -147.66068, "z": -0.32128143 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0f08bc86f77478f33b84c2"
+    },
+    {
+      "Text": "Cottage Safe",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": 93.72075, "y": 111.96933, "z": -45.01455 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0f068686f7745b0d4ea242"
+    },
+    {
+      "Text": "Health Resort Management Warehouse Safe",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -242.46165, "y": -153.36874, "z": -0.32128143 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0f0f5886f7741c4e32a472"
+    },
+    {
+      "Text": "West Wing Room 321 Safe",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -165.67339, "y": -89.0607, "z": 2.5300064 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "5a0eff2986f7741fd654e684"
+    }
+  ]
+}

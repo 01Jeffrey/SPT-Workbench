@@ -16,11 +16,11 @@
                         </Border>
                         <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="SPT 综合修改器 (SPT Workbench)" FontSize="19" FontWeight="SemiBold" />
-                            <TextBlock Text="版本 5.0.0 · 面向 SPT 5.0.0 的 Windows 桌面修改器" FontSize="12" Opacity="0.72" Margin="0,3,0,0" />
+                            <TextBlock Text="版本 5.1.0 · 面向 SPT 5.0.0 的 Windows 桌面修改器" FontSize="12" Opacity="0.72" Margin="0,3,0,0" />
                         </StackPanel>
                     </StackPanel>
                     <TextBlock TextWrapping="Wrap" LineHeight="24" FontSize="14" Margin="0,16,0,0"
-                        Text="SPT Workbench 将角色存档编辑与物品模板调优整合到同一桌面界面，支持修改角色资料、库存、任务、技能、商人、藏身处与物品全局数值，并支持库存与物品模板跨页联动、存档冲突检测及修改一键还原。" />
+                        Text="SPT Workbench 整合角色存档编辑、物品模板调优、服务端战局规则（物资倍率/Boss/保险/藏身处/跳蚤/体能）、系统邮件发物品以及 13 张高清分层战术地图于同一桌面界面，并支持跨页联动、写入冲突与 checks.dat 校验及一键还原。" />
                 </StackPanel>
             </Border>
 
@@ -52,7 +52,7 @@
                 <StackPanel>
                     <TextBlock Text="项目来源与许可" FontSize="15" FontWeight="SemiBold" />
                     <TextBlock TextWrapping="Wrap" LineHeight="22" FontSize="13" Opacity="0.82" Margin="0,8,0,0"
-                        Text="本项目基于 SkiTles55/SPT-AKI-Profile-Editor (4.1.1) 与 Amoption/SPT-ItemTuner 进行二次开发与整合，遵循 MIT 开源许可协议。使用前请先关闭游戏与服务端并备份存档。" />
+                        Text="本项目基于 SkiTles55/SPT-AKI-Profile-Editor (4.1.1) 与 Amoption/SPT-ItemTuner 二次开发整合，战术地图矢量与标注数据来自 01Jeffrey/SPT-DynamicMaps-zh-CN、Tarkov.dev 与 Shebuka，均遵循对应开源许可。使用修改功能前请关闭游戏与服务端并备份存档。" />
                 </StackPanel>
             </Border>
         </StackPanel>

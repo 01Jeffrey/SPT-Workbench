@@ -148,13 +148,13 @@
                             Grid.Column="0"
                             VerticalContentAlignment="Center"
                             ToolTip="{Binding AppLocalization.Translations[server_directory_tip], FallbackValue=server_directory_tip}"
-                            Text="{Binding ServerDirectory, UpdateSourceTrigger=LostFocus}"
+                            Text="{Binding ServerDirectory, UpdateSourceTrigger=PropertyChanged, Delay=300}"
                             TextWrapping="Wrap" />
                         <extendedcontrols:ButtonFontAwesomeIcon
                             Grid.Column="1"
                             Margin="5,0,0,0"
                             VerticalAlignment="Center"
-                            Command="{Binding ServerSelect}"
+                            Command="{Binding RedetectServerDirectory}"
                             Icon="RecycleSolid"
                             IconSize="15"
                             Style="{StaticResource IconOnlyButton}"

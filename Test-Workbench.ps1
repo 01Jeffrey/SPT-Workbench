@@ -1,4 +1,4 @@
-# Requires PowerShell 7 and .NET 10 SDK. The test host never receives the live game path.
+﻿# Requires PowerShell 7 and .NET 10 SDK. The test host never receives the live game path.
 param([Parameter(Mandatory)][string]$GameRoot, [string]$Package)
 $ErrorActionPreference = 'Stop'
 $source = Join-Path (Resolve-Path -LiteralPath $GameRoot).Path 'SPT_Runtime'
@@ -17,12 +17,21 @@ try {
         New-Item -Type Directory -Force -Path (Join-Path $target $dir) | Out-Null
     }
     foreach ($relative in @('SPT.Server.dll','SPTarkov.Server.Core.dll','SPT_Data\checks.dat',
-            'SPT_Data\configs\quest.json','SPT_Data\database\globals.json',
+            'SPT_Data\configs\quest.json','SPT_Data\configs\location.json','SPT_Data\configs\insurance.json',
+            'SPT_Data\configs\hideout.json','SPT_Data\configs\inraid.json','SPT_Data\configs\lostondeath.json',
+            'SPT_Data\configs\ragfair.json','SPT_Data\database\globals.json',
             'SPT_Data\database\locales\global\ch.json','SPT_Data\database\locales\global\en.json',
             'SPT_Data\database\locales\languages.json','SPT_Data\database\templates\items.json',
             'SPT_Data\database\templates\quests.json','SPT_Data\database\templates\handbook.json',
             'SPT_Data\database\hideout\areas.json','SPT_Data\database\hideout\production.json')) {
         Copy-Item -LiteralPath (Join-Path $source $relative) -Destination (Join-Path $target $relative)
+    }
+    foreach ($loc in Get-ChildItem "$source\SPT_Data\database\locations" -Directory) {
+        $baseFile = Join-Path $loc.FullName 'base.json'
+        if (Test-Path -LiteralPath $baseFile) {
+            $dest = New-Item -ItemType Directory -Force -Path "$target\SPT_Data\database\locations\$($loc.Name)"
+            Copy-Item -LiteralPath $baseFile -Destination (Join-Path $dest.FullName 'base.json')
+        }
     }
     Copy-Item -LiteralPath $profile.FullName -Destination "$target\user\profiles\sample.json"
     Copy-Item "$source\SPT_Data\database\bots\types\*.json" -Destination "$target\SPT_Data\database\bots\types"
@@ -35,6 +44,7 @@ try {
     dotnet publish "$PSScriptRoot\Workbench.Tests\Workbench.Tests.csproj" -c Release -o $run
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     if ($Package) {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
         $pkgDir = Join-Path $work 'release'
         [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $Package).Path, $pkgDir)
         $release = Join-Path $pkgDir 'SPT综合修改器'
@@ -49,7 +59,7 @@ try {
 finally {
     if (Test-Path -LiteralPath $work) {
         $resolved = (Resolve-Path -LiteralPath $work).Path
-        if ($resolved -ne $work -or [IO.Path]::GetDirectoryName($resolved) -ne [IO.Path]::TrimEndingDirectorySeparator($parent) -or
+        if ($resolved -ne $work -or [IO.Path]::GetDirectoryName($resolved) -ne $parent.TrimEnd('\','/') -or
             [IO.Path]::GetFileName($resolved) -notmatch '^SPT-Workbench-Test-[a-f0-9]{32}$') {
             throw "Unexpected test directory $resolved"
         }

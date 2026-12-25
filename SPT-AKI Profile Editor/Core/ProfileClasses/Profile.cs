@@ -12,6 +12,19 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
         [JsonIgnore]
         public List<ModdedEntity> ModdedEntitiesForRemoving = [];
 
+        private List<PendingMailItem> pendingMails = [];
+
+        [JsonIgnore]
+        public List<PendingMailItem> PendingMails
+        {
+            get => pendingMails;
+            private set
+            {
+                pendingMails = value ?? [];
+                OnPropertyChanged(nameof(PendingMails));
+            }
+        }
+
         private ProfileCharacters characters;
         private UserBuilds userBuilds;
         private int profileHash = 0;
@@ -80,6 +93,7 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
             AddMisingHeadToServerDatabase(profile.Characters?.Pmc);
             AddMisingHeadToServerDatabase(profile.Characters?.Scav);
             ModdedEntitiesForRemoving.Clear();
+            PendingMails = [];
             Characters = profile.Characters;
             CustomisationUnlocks = profile.customisationUnlocks;
             UserBuilds = profile.UserBuilds;
@@ -128,6 +142,7 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
 
         public bool IsProfileChanged()
             => ModdedEntitiesForRemoving.Count != 0 ||
+               PendingMails.Count != 0 ||
                (ProfileHash != 0 && ProfileHash != JsonConvert.SerializeObject(this).GetHashCode());
 
         internal void EnsureUnchanged(string path, string source)

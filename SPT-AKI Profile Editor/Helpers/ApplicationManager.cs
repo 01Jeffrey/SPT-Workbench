@@ -92,12 +92,61 @@ namespace SPT_AKI_Profile_Editor.Helpers
 
         public bool CheckProcess(string name = null, string path = null)
         {
+            if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(path))
+            {
+                string serverPath = AppData.AppSettings.ServerPath;
+                if (string.IsNullOrEmpty(serverPath))
+                    return false;
+                string runtime = Path.TrimEndingDirectorySeparator(Path.GetFullPath(
+                    Path.Combine(serverPath, AppData.AppSettings.ServerDirectory ?? string.Empty)));
+                string gameRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(serverPath));
+                string parentRoot = Path.GetDirectoryName(runtime);
+
+                foreach (string procName in new[] { "Server", "SPT.Server", "EscapeFromTarkov" })
+                {
+                    foreach (var p in Process.GetProcessesByName(procName))
+                    {
+                        using (p)
+                        {
+                            string exe;
+                            try { exe = p.MainModule?.FileName; }
+                            catch { continue; }
+                            if (string.IsNullOrEmpty(exe)) continue;
+                            string dir = Path.TrimEndingDirectorySeparator(Path.GetDirectoryName(exe) ?? string.Empty);
+                            if (procName == "EscapeFromTarkov")
+                            {
+                                if (string.Equals(dir, gameRoot, StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(dir, runtime, StringComparison.OrdinalIgnoreCase)
+                                    || (!string.IsNullOrEmpty(parentRoot) && string.Equals(dir, parentRoot, StringComparison.OrdinalIgnoreCase)))
+                                    return true;
+                            }
+                            else if (string.Equals(dir, runtime, StringComparison.OrdinalIgnoreCase))
+                            {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+
             if (string.IsNullOrEmpty(name))
                 name = Path.GetFileNameWithoutExtension(AppData.AppSettings.FilesList[SPTServerFile.serverexe]);
             if (string.IsNullOrEmpty(path))
                 path = Path.Combine(AppData.AppSettings.ServerPath, AppData.AppSettings.FilesList[SPTServerFile.serverexe]);
-            Process[] processesArray = Process.GetProcessesByName(name);
-            return processesArray.Where(x => x.MainModule.FileName.Equals(path, StringComparison.CurrentCultureIgnoreCase)).Any();
+            foreach (var p in Process.GetProcessesByName(name))
+            {
+                using (p)
+                {
+                    try
+                    {
+                        if (string.Equals(p.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                    catch { }
+                }
+            }
+            return false;
         }
 
         public async Task<GitHubRelease> CheckUpdate()

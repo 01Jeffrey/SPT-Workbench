@@ -85,8 +85,9 @@ namespace SPT_AKI_Profile_Editor.Core
             get => serverDirectory;
             set
             {
-                if (serverDirectory == value) return;
-                serverDirectory = value ?? DefaultValues.DefaultServerDirectory;
+                string normalized = NormalizeServerDirectory(value);
+                if (serverDirectory == normalized) return;
+                serverDirectory = normalized;
                 RebuildServerPaths();
                 NotifyPropertyChangedAndSave(nameof(ServerDirectory));
             }
@@ -301,14 +302,58 @@ namespace SPT_AKI_Profile_Editor.Core
 
         private static bool LooksLikeServerDir(string path)
         {
-            return Directory.Exists(Path.Combine(path, "SPT_Data", "database"))
-                && Directory.Exists(Path.Combine(path, "user", "profiles"));
+            if (!Directory.Exists(Path.Combine(path, "SPT_Data", "database")))
+                return false;
+            return File.Exists(Path.Combine(path, "SPT.Server.dll"))
+                || File.Exists(Path.Combine(path, "Server.exe"))
+                || File.Exists(Path.Combine(path, "SPT.Server.exe"))
+                || Directory.Exists(Path.Combine(path, "user", "profiles"));
+        }
+
+        public static string NormalizeServerDirectory(string value)
+        {
+            if (value == null)
+                return DefaultValues.DefaultServerDirectory;
+            string trimmed = value.Trim().Replace('/', '\\');
+            while (trimmed.StartsWith(".\\", StringComparison.Ordinal))
+                trimmed = trimmed[2..];
+            trimmed = trimmed.Trim('\\');
+            return trimmed == "." ? string.Empty : trimmed;
+        }
+
+        public static string TryInferServerDirectory(Dictionary<string, string> files, Dictionary<string, string> dirs)
+        {
+            if (files != null && files.TryGetValue(SPTServerFile.items, out string itemsPath) && !string.IsNullOrWhiteSpace(itemsPath))
+            {
+                string normalized = itemsPath.Trim().Replace('/', '\\').TrimStart('\\');
+                const string suffix = @"SPT_Data\database\templates\items.json";
+                if (normalized.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    return NormalizeServerDirectory(normalized[..^suffix.Length]);
+            }
+            if (dirs != null && dirs.TryGetValue(SPTServerDir.profiles, out string profilesPath) && !string.IsNullOrWhiteSpace(profilesPath))
+            {
+                string normalized = profilesPath.Trim().Replace('/', '\\').TrimStart('\\');
+                const string suffix = @"user\profiles";
+                if (normalized.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    return NormalizeServerDirectory(normalized[..^suffix.Length]);
+            }
+            return null;
+        }
+
+        public bool SyncServerDirectoryFromPaths()
+        {
+            string inferred = TryInferServerDirectory(FilesList, DirsList);
+            if (inferred == null || string.Equals(serverDirectory, inferred, StringComparison.OrdinalIgnoreCase))
+                return false;
+            serverDirectory = inferred;
+            OnPropertyChanged(nameof(ServerDirectory));
+            return true;
         }
 
         public void RebuildServerPaths()
         {
             DirsList = DefaultValues.GetDefaultDirsList(ServerDirectory);
-            FilesList = DefaultValues.GetDefaultFilesList(ServerDirectory);
+            FilesList = DefaultValues.GetDefaultFilesList(ServerDirectory, ServerPath);
         }
 
         public void Load()
@@ -368,6 +413,61 @@ namespace SPT_AKI_Profile_Editor.Core
                 Save();
         }
 
+        public void ApplyServerLocation(string path, string directory)
+        {
+            string normalized = NormalizeServerDirectory(directory);
+            serverPath = path;
+            serverDirectory = normalized;
+            RebuildServerPaths();
+            OnPropertyChanged(nameof(ServerDirectory));
+            OnPropertyChanged(nameof(ServerPath));
+            if (Loaded)
+            {
+                LoadProfiles();
+                Save();
+            }
+        }
+
+        private bool RepairServerPathsIfNeeded()
+        {
+            bool changed = SyncServerDirectoryFromPaths();
+            if (string.IsNullOrWhiteSpace(ServerPath) || !Directory.Exists(ServerPath))
+                return changed;
+
+            if (FilesList != null && FilesList.TryGetValue(SPTServerFile.serverexe, out string currentExe)
+                && !File.Exists(Path.Combine(ServerPath, currentExe)))
+            {
+                string resolved = DefaultValues.ResolveServerExecutable(ServerPath, ServerDirectory);
+                string candidate = Path.Combine(ServerDirectory ?? string.Empty, resolved);
+                if (File.Exists(Path.Combine(ServerPath, candidate))
+                    && !string.Equals(currentExe, candidate, StringComparison.OrdinalIgnoreCase))
+                {
+                    FilesList[SPTServerFile.serverexe] = candidate;
+                    changed = true;
+                }
+            }
+
+            if (!PathIsServerFolder(ServerPath))
+            {
+                string detected = TryAutoDetectServerDirectory(ServerPath);
+                if (detected != null)
+                {
+                    var dirs = DefaultValues.GetDefaultDirsList(detected);
+                    var files = DefaultValues.GetDefaultFilesList(detected, ServerPath);
+                    if (CheckServerPath(ServerPath, dirs, files)?.All(x => x.IsFounded) == true)
+                    {
+                        serverDirectory = NormalizeServerDirectory(detected);
+                        DirsList = dirs;
+                        FilesList = files;
+                        OnPropertyChanged(nameof(ServerDirectory));
+                        changed = true;
+                    }
+                }
+            }
+
+            return changed;
+        }
+
         private void LoadFromFile()
         {
             try
@@ -376,6 +476,8 @@ namespace SPT_AKI_Profile_Editor.Core
                 AppSettings loaded = JsonConvert.DeserializeObject<AppSettings>(cfg);
                 bool _needReSave = loaded.CheckValues();
                 ApplyLoadedValues(loaded);
+                if (RepairServerPathsIfNeeded())
+                    _needReSave = true;
                 if (_needReSave)
                 {
                     Logger.Log($"Configuration file updated");
@@ -391,15 +493,17 @@ namespace SPT_AKI_Profile_Editor.Core
 
         private void ApplyLoadedValues(AppSettings loaded)
         {
-            ServerPath = loaded.ServerPath;
-            ServerDirectory = loaded.ServerDirectory ?? DefaultValues.DefaultServerDirectory;
+            serverPath = loaded.ServerPath;
+            serverDirectory = NormalizeServerDirectory(loaded.ServerDirectory);
+            DirsList = loaded.DirsList;
+            FilesList = loaded.FilesList;
+            OnPropertyChanged(nameof(ServerPath));
+            OnPropertyChanged(nameof(ServerDirectory));
             DefaultProfile = loaded.DefaultProfile;
             Language = loaded.Language;
             ColorScheme = loaded.ColorScheme;
             CheckUpdates = loaded.CheckUpdates;
             UsingModHelper = false;
-            DirsList = loaded.DirsList;
-            FilesList = loaded.FilesList;
             AutoAddMissingMasterings = loaded.AutoAddMissingMasterings;
             AutoAddMissingScavSkills = loaded.AutoAddMissingScavSkills;
             PocketsContainerTpl = loaded.PocketsContainerTpl;

@@ -151,6 +151,15 @@
         <views:WorkbenchPage Header="物品数值" Glyph="SlidersSolid" x:Name="TunerPage" ShowSave="False" GlobalScope="True">
             <tuner:TunerPanel x:Name="Tuner" />
         </views:WorkbenchPage>
+        <views:WorkbenchPage Header="邮件发物" Glyph="EnvelopeSolid" x:Name="MailPage">
+            <views:MailTab x:Name="MailPanel" />
+        </views:WorkbenchPage>
+        <views:WorkbenchPage Header="战局规则" Glyph="WrenchSolid" x:Name="ServerRulesPage" ShowSave="False" GlobalScope="True">
+            <views:ServerRulesTab x:Name="ServerRulesPanel" />
+        </views:WorkbenchPage>
+        <views:WorkbenchPage Header="战术地图" Glyph="MapSolid" x:Name="TacticalMapPage" ShowSave="False" AllowEmptyProfile="True">
+            <views:TacticalMapTab x:Name="TacticalMapPanel" />
+        </views:WorkbenchPage>
         <views:WorkbenchPage Header="任务" Glyph="ClipboardListSolid">
             <views:QuestsTab DataContext="{Binding ViewModels.QuestsTab}" />
         </views:WorkbenchPage>

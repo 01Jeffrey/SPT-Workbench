@@ -37,6 +37,7 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
                 SaveEntry.HideoutCrafts => $"{AppData.AppLocalization.GetLocalizedString("tab_hideout_title")} ({AppData.AppLocalization.GetLocalizedString("tab_hideout_crafts_unlock")})",
                 SaveEntry.HideoutStartedCrafts => $"{AppData.AppLocalization.GetLocalizedString("tab_hideout_title")} ({AppData.AppLocalization.GetLocalizedString("tab_hideout_crafts")})",
                 SaveEntry.Bonuses => AppData.AppLocalization.GetLocalizedString("tab_stash_additional_lines"),
+                SaveEntry.Dialogues => "邮件发送",
                 _ => entry.ToString(),
             };
     }
@@ -74,7 +75,8 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
             UserBuilds,
             HideoutCrafts,
             HideoutStartedCrafts,
-            Bonuses
+            Bonuses,
+            Dialogues
         }
 
         private static JsonSerializerSettings SeriSettings => new()
@@ -114,6 +116,7 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
             WriteStash(pmc, profile.Characters.Pmc.Inventory, newStash, SaveEntry.StashPmc);
             WriteStash(scav, profile.Characters.Scav.Inventory, null, SaveEntry.StashScav);
             WriteUserBuilds(jobject);
+            WritePendingMails(jobject);
             if (exceptions.Count == 0)
             {
                 string json = SerializeProfile(jobject);
@@ -540,6 +543,86 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
             }
             catch (Exception ex) { exceptions.Add(new(SaveEntry.UserBuilds, ex)); }
         }
+
+        private void WritePendingMails(JObject jobject)
+        {
+            if (profile.PendingMails.Count == 0) return;
+            try
+            {
+                if (jobject["dialogues"] is not JObject dialogues)
+                {
+                    dialogues = [];
+                    jobject["dialogues"] = dialogues;
+                }
+                long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                foreach (var mail in profile.PendingMails)
+                {
+                    string sender = string.IsNullOrWhiteSpace(mail.SenderId) ? PendingMailItem.SystemSenderId : mail.SenderId;
+                    if (dialogues[sender] is not JObject dlg)
+                    {
+                        dlg = new JObject
+                        {
+                            ["_id"] = sender,
+                            ["type"] = mail.DialogueType,
+                            ["messages"] = new JArray(),
+                            ["pinned"] = false,
+                            ["new"] = 0,
+                            ["attachmentsNew"] = 0,
+                            ["Users"] = null
+                        };
+                        dialogues[sender] = dlg;
+                    }
+                    if (dlg["messages"] is not JArray messages)
+                    {
+                        messages = [];
+                        dlg["messages"] = messages;
+                    }
+
+                    string stashId = NewMongoId();
+                    int maxStack = 1;
+                    if (serverDatabase?.ItemsDB != null && serverDatabase.ItemsDB.TryGetValue(mail.TemplateId, out var tpl)
+                        && tpl?.Properties?.StackMaxSize > 1)
+                        maxStack = tpl.Properties.StackMaxSize;
+
+                    var data = new JArray();
+                    int remaining = Math.Max(1, mail.Count);
+                    while (remaining > 0)
+                    {
+                        int stack = Math.Min(remaining, maxStack);
+                        remaining -= stack;
+                        var upd = new JObject { ["StackObjectsCount"] = stack };
+                        if (mail.FoundInRaid) upd["SpawnedInSession"] = true;
+                        data.Add(new JObject
+                        {
+                            ["_id"] = NewMongoId(),
+                            ["_tpl"] = mail.TemplateId,
+                            ["parentId"] = stashId,
+                            ["slotId"] = "main",
+                            ["upd"] = upd
+                        });
+                    }
+
+                    messages.Add(new JObject
+                    {
+                        ["_id"] = NewMongoId(),
+                        ["uid"] = sender,
+                        ["type"] = mail.DialogueType,
+                        ["dt"] = now++,
+                        ["text"] = string.IsNullOrWhiteSpace(mail.MessageText) ? "补给物品已送达" : mail.MessageText.Trim(),
+                        ["hasRewards"] = true,
+                        ["rewardCollected"] = false,
+                        ["items"] = new JObject { ["stash"] = stashId, ["data"] = data },
+                        ["maxStorageTime"] = Math.Max(1, mail.StorageDays) * 86400
+                    });
+                    dlg["new"] = ((int?)dlg["new"] ?? 0) + 1;
+                    dlg["attachmentsNew"] = ((int?)dlg["attachmentsNew"] ?? 0) + 1;
+                }
+            }
+            catch (Exception ex) { exceptions.Add(new(SaveEntry.Dialogues, ex)); }
+        }
+
+        private static string NewMongoId()
+            => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
     }
 
     public class SaveException(ProfileSaver.SaveEntry entry, Exception exception)

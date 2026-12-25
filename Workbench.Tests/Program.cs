@@ -138,7 +138,107 @@ internal static class Program
         Require(error != null && File.ReadAllBytes(game.ItemsPath).Length == originalItems.Length + 1, "Stale write accepted.");
         File.WriteAllBytes(game.ItemsPath, originalItems);
         Console.WriteLine("Mod restore, read-only load and stale write guards passed.");
+        CheckV510Features(root, file, output, ammo.Id);
         CheckWindow(ammo.Id);
+    }
+
+    static void CheckV510Features(string root, string profileFile, string output, string ammoId)
+    {
+        // 1. Path compatibility & directory inference
+        Require(AppSettings.NormalizeServerDirectory(" /SPT/ ") == "SPT", "NormalizeServerDirectory failed.");
+        Require(AppSettings.NormalizeServerDirectory("./") == "", "Root normalize failed.");
+        string fakeRoot = Path.Combine(Path.GetTempPath(), "spt-wb-path-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string sptDir = Path.Combine(fakeRoot, "SPT");
+            foreach (var d in DefaultValues.GetDefaultDirsList("SPT").Values)
+                Directory.CreateDirectory(Path.Combine(fakeRoot, d));
+            foreach (var f in DefaultValues.GetDefaultFilesList("SPT").Where(x => x.Key != SPT_AKI_Profile_Editor.Core.HelperClasses.SPTServerFile.serverexe))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(fakeRoot, f.Value)));
+                File.WriteAllText(Path.Combine(fakeRoot, f.Value), "{}");
+            }
+            File.WriteAllBytes(Path.Combine(sptDir, "SPT.Server.exe"), []);
+            Require(AppSettings.TryAutoDetectServerDirectory(fakeRoot) == "SPT", "Failed to auto-detect SPT subdir.");
+            var files = DefaultValues.GetDefaultFilesList("SPT", fakeRoot);
+            Require(files[SPT_AKI_Profile_Editor.Core.HelperClasses.SPTServerFile.serverexe].EndsWith("SPT.Server.exe"), "SPT.Server.exe not resolved.");
+            Require(AppData.AppSettings.CheckServerPath(fakeRoot, DefaultValues.GetDefaultDirsList("SPT"), files).All(x => x.IsFounded), "SPT.Server.exe path check failed.");
+            Require(AppSettings.TryInferServerDirectory(files, DefaultValues.GetDefaultDirsList("SPT")) == "SPT", "ServerDirectory inference failed.");
+            bool missingDllMsg = false;
+            try { ServerInstallation.Validate(sptDir); }
+            catch (InvalidOperationException ex) { missingDllMsg = ex.Message.Contains("SPT.Server.dll"); }
+            Require(missingDllMsg, "Missing DLL error message not split.");
+        }
+        finally { if (Directory.Exists(fakeRoot)) Directory.Delete(fakeRoot, true); }
+        Console.WriteLine("Path auto-detection (SPT.Server.exe), inference and validation errors passed.");
+
+        // 2. Tactical map catalog
+        var maps = TacticalMapCatalog.LoadAll();
+        Require(maps.Count == 13, $"Expected 13 maps, got {maps.Count}.");
+        var customs = maps.First(m => m.Id.Contains("Customs"));
+        var (u, v) = TacticalMapCatalog.ProjectPoint(customs.Bounds, customs.CoordinateRotation, 100, 0);
+        Require(u >= 0 && u <= 1 && v >= 0 && v <= 1, "Map projection out of bounds.");
+        Console.WriteLine($"Tactical map catalog passed ({maps.Count} maps loaded).");
+        CheckRulesAndMail(profileFile, output, ammoId);
+    }
+
+    static void CheckRulesAndMail(string profileFile, string output, string ammoId)
+    {
+        // 3. ServerRulesService apply + checks.dat + restore baseline
+        string runtime = ServerInstallation.Current();
+        string locPath = Path.Combine(runtime, "SPT_Data", "configs", "location.json");
+        string insPath = Path.Combine(runtime, "SPT_Data", "configs", "insurance.json");
+        string checksPath = Path.Combine(runtime, "SPT_Data", "checks.dat");
+        byte[] origLoc = File.ReadAllBytes(locPath);
+        byte[] origIns = File.ReadAllBytes(insPath);
+        byte[] origChecks = File.ReadAllBytes(checksPath);
+
+        var rules = new ServerRulesService();
+        var snap = rules.Load(runtime);
+        var customsRule = snap.Maps.First(m => m.MapKey == "bigmap");
+        customsRule.LooseMultiplier = 3.5;
+        customsRule.StaticMultiplier = 2.5;
+        snap.InsuranceReturnChance = 100;
+        snap.InsuranceReturnTimeSeconds = 10;
+        snap.FleaMinLevel = 1;
+        int changed = rules.Apply(snap, false);
+        Require(changed >= 3, $"Expected >=3 rule files updated, got {changed}.");
+        var checkGame = new GameData();
+        Require(checkGame.Load(runtime, out string err) && checkGame.CheckChecksum(out err), err);
+        var reloadedSnap = rules.Load(runtime);
+        Require(Math.Abs(reloadedSnap.Maps.First(m => m.MapKey == "bigmap").LooseMultiplier - 3.5) < 0.001, "Loot multiplier lost.");
+        Require(reloadedSnap.FleaMinLevel == 1 && reloadedSnap.InsuranceReturnTimeSeconds == 10, "Rule edits lost.");
+        int restored = rules.RestoreBaseline();
+        Require(restored == changed, $"Restored count mismatch: {restored} vs {changed}.");
+        Require(origLoc.SequenceEqual(File.ReadAllBytes(locPath)) && origIns.SequenceEqual(File.ReadAllBytes(insPath)),
+            "Baseline restore bytes mismatch.");
+        Require(checkGame.CheckChecksum(out err), err);
+        Console.WriteLine($"ServerRulesService apply ({changed} files), checks.dat and byte-exact restore passed.");
+
+        // 4. Pending mail send & auto-stack splitting
+        int stackMax = Math.Max(1, AppData.ServerDatabase.ItemsDB[ammoId].Properties.StackMaxSize);
+        int sendCount = stackMax * 2 + 1;
+        AppData.Profile.PendingMails.Add(new PendingMailItem
+        {
+            TemplateId = ammoId,
+            ItemName = "TestAmmo",
+            Count = sendCount,
+            FoundInRaid = true,
+            MessageText = "Workbench Mail Test"
+        });
+        Require(AppData.Profile.IsProfileChanged(), "Pending mail did not mark profile dirty.");
+        Require(AppData.Profile.Save(profileFile, output).Count == 0, "Mail save failed.");
+        var saved = JObject.Parse(File.ReadAllText(output));
+        var sysDlg = (JObject)saved["dialogues"][PendingMailItem.SystemSenderId];
+        var lastMsg = (JObject)((JArray)sysDlg["messages"]).Last;
+        var itemsData = (JArray)lastMsg["items"]["data"];
+        Require((string)lastMsg["text"] == "Workbench Mail Test" && (bool)lastMsg["hasRewards"], "Mail body missing.");
+        Require(itemsData.Count == 3 && (int)itemsData[0]["upd"]["StackObjectsCount"] == stackMax
+            && (int)itemsData[2]["upd"]["StackObjectsCount"] == 1
+            && (bool)itemsData[0]["upd"]["SpawnedInSession"], "Mail stack split or FiR tag failed.");
+        AppData.Profile.Load(profileFile);
+        Require(AppData.Profile.PendingMails.Count == 0, "PendingMails not cleared after reload.");
+        Console.WriteLine("Mail item sending, auto-stack split and FiR tag passed.");
     }
 
     private sealed class RepeatingIssue(Action callback) : SPT_AKI_Profile_Editor.Core.Issues.ProfileIssue("test")
@@ -354,13 +454,20 @@ internal static class Program
                 Capture(window, "compact.png");
                 Console.WriteLine("Add to stash and item filters passed.");
                 AppData.Profile.Load(AppData.Profile.LoadedPath);
-                Require(window.Pages.Items.Count == 15 && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "关于"),
+                Require(window.Pages.Items.Count == 18
+                    && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "关于")
+                    && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "战局规则")
+                    && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "邮件发物")
+                    && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "战术地图"),
                     "Unexpected navigation pages.");
                 foreach (TabItem page in window.Pages.Items)
                 {
                     page.IsSelected = true;
-                    await Task.Delay(160);
+                    await Task.Delay(220);
                     Require(((FrameworkElement)page.Content).IsLoaded, $"Page failed: {page.Header}");
+                    if ((string)page.Header == "战术地图") Capture(window, "map.png");
+                    if ((string)page.Header == "战局规则") Capture(window, "rules.png");
+                    if ((string)page.Header == "邮件发物") Capture(window, "mail.png");
                 }
                 Console.WriteLine($"Health controls, scope and all {window.Pages.Items.Count} pages passed.");
             }

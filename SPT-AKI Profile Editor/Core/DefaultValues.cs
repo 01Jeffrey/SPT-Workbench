@@ -61,29 +61,55 @@ namespace SPT_AKI_Profile_Editor.Core
             "5d52cc5ba4b9367408500062"
         ];
 
-        public static Dictionary<string, string> GetDefaultDirsList(string serverDirectory) => new()
-        {
-            [SPTServerDir.globals] = Path.Combine(serverDirectory, "SPT_Data", "database", "locales", "global"),
-            [SPTServerDir.traders] = Path.Combine(serverDirectory, "SPT_Data", "database", "traders"),
-            [SPTServerDir.bots] = Path.Combine(serverDirectory, "SPT_Data", "database", "bots", "types"),
-            [SPTServerDir.profiles] = Path.Combine(serverDirectory, "user", "profiles"),
-            [SPTServerDir.mods] = Path.Combine(serverDirectory, "user", "mods"),
-            [SPTServerDir.handbookIcons] = Path.Combine(serverDirectory, "SPT_Data", "images", "handbook"),
-            [SPTServerDir.traderImages] = Path.Combine(serverDirectory, "SPT_Data", "images", "trader", "avatar")
-        };
+        public static readonly string[] ServerExecutableNames = ["Server.exe", "SPT.Server.exe"];
 
-        public static Dictionary<string, string> GetDefaultFilesList(string serverDirectory) => new()
+        public static string ResolveServerExecutable(string rootPath, string serverDirectory)
         {
-            [SPTServerFile.globals] = Path.Combine(serverDirectory, "SPT_Data", "database", "globals.json"),
-            [SPTServerFile.items] = Path.Combine(serverDirectory, "SPT_Data", "database", "templates", "items.json"),
-            [SPTServerFile.quests] = Path.Combine(serverDirectory, "SPT_Data", "database", "templates", "quests.json"),
-            [SPTServerFile.questConfig] = Path.Combine(serverDirectory, "SPT_Data", "configs", "quest.json"),
-            [SPTServerFile.areas] = Path.Combine(serverDirectory, "SPT_Data", "database", "hideout", "areas.json"),
-            [SPTServerFile.production] = Path.Combine(serverDirectory, "SPT_Data", "database", "hideout", "production.json"),
-            [SPTServerFile.handbook] = Path.Combine(serverDirectory, "SPT_Data", "database", "templates", "handbook.json"),
-            [SPTServerFile.languages] = Path.Combine(serverDirectory, "SPT_Data", "database", "locales", "languages.json"),
-            [SPTServerFile.serverexe] = Path.Combine(serverDirectory, "Server.exe")
-        };
+            string normalizedDir = serverDirectory ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(rootPath))
+            {
+                string baseDir = Path.Combine(rootPath, normalizedDir);
+                foreach (var exe in ServerExecutableNames)
+                {
+                    if (File.Exists(Path.Combine(baseDir, exe)))
+                        return exe;
+                }
+            }
+            return ServerExecutableNames[0];
+        }
+
+        public static Dictionary<string, string> GetDefaultDirsList(string serverDirectory)
+        {
+            string dir = serverDirectory ?? string.Empty;
+            return new()
+            {
+                [SPTServerDir.globals] = Path.Combine(dir, "SPT_Data", "database", "locales", "global"),
+                [SPTServerDir.traders] = Path.Combine(dir, "SPT_Data", "database", "traders"),
+                [SPTServerDir.bots] = Path.Combine(dir, "SPT_Data", "database", "bots", "types"),
+                [SPTServerDir.profiles] = Path.Combine(dir, "user", "profiles"),
+                [SPTServerDir.mods] = Path.Combine(dir, "user", "mods"),
+                [SPTServerDir.handbookIcons] = Path.Combine(dir, "SPT_Data", "images", "handbook"),
+                [SPTServerDir.traderImages] = Path.Combine(dir, "SPT_Data", "images", "trader", "avatar")
+            };
+        }
+
+        public static Dictionary<string, string> GetDefaultFilesList(string serverDirectory, string rootPath = null)
+        {
+            string dir = serverDirectory ?? string.Empty;
+            string exeName = ResolveServerExecutable(rootPath, dir);
+            return new()
+            {
+                [SPTServerFile.globals] = Path.Combine(dir, "SPT_Data", "database", "globals.json"),
+                [SPTServerFile.items] = Path.Combine(dir, "SPT_Data", "database", "templates", "items.json"),
+                [SPTServerFile.quests] = Path.Combine(dir, "SPT_Data", "database", "templates", "quests.json"),
+                [SPTServerFile.questConfig] = Path.Combine(dir, "SPT_Data", "configs", "quest.json"),
+                [SPTServerFile.areas] = Path.Combine(dir, "SPT_Data", "database", "hideout", "areas.json"),
+                [SPTServerFile.production] = Path.Combine(dir, "SPT_Data", "database", "hideout", "production.json"),
+                [SPTServerFile.handbook] = Path.Combine(dir, "SPT_Data", "database", "templates", "handbook.json"),
+                [SPTServerFile.languages] = Path.Combine(dir, "SPT_Data", "database", "locales", "languages.json"),
+                [SPTServerFile.serverexe] = Path.Combine(dir, exeName)
+            };
+        }
 
         public static Dictionary<string, string> DefaultDirsList => GetDefaultDirsList(DefaultServerDirectory);
 

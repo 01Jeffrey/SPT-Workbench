@@ -130,18 +130,18 @@ namespace SPT_AKI_Profile_Editor.Views
             }
         }
 
+        private string pendingServerPath;
+
         public string ServerDirectory
         {
             get => AppSettings.ServerDirectory;
             set
             {
-                if (AppSettings.ServerDirectory == value) return;
-                AppSettings.ServerDirectory = value;
+                string normalized = AppSettings.NormalizeServerDirectory(value);
+                if (AppSettings.ServerDirectory == normalized) return;
+                AppSettings.ServerDirectory = normalized;
                 AppSettings.LoadProfiles();
-                OnPropertyChanged(nameof(ServerDirectory));
-                OnPropertyChanged(nameof(ServerPathValid));
-                OnPropertyChanged(nameof(ServerHasAccounts));
-                OnPropertyChanged(nameof(HelperModManager));
+                NotifyServerStateChanged();
             }
         }
 
@@ -162,6 +162,8 @@ namespace SPT_AKI_Profile_Editor.Views
 
         public RelayCommand ServerSelect => new(async obj => await ServerSelectDialog());
 
+        public RelayCommand RedetectServerDirectory => new(async obj => await RedetectServerDirectoryAsync());
+
         public RelayCommand OpenLocalizationEditor
             => new(async obj => await dialogManager.ShowLocalizationEditorDialog(this, (bool)obj));
 
@@ -173,10 +175,42 @@ namespace SPT_AKI_Profile_Editor.Views
                                             .ToDictionary(x => x.Key, y => y.Path);
                 AppSettings.DirsList = pathList.Where(x => x.Key.StartsWith(SPTServerDir.prefix))
                                                .ToDictionary(x => x.Key, y => y.Path);
+                AppSettings.SyncServerDirectoryFromPaths();
+                string target = !string.IsNullOrEmpty(pendingServerPath) ? pendingServerPath : ServerPath;
+                if (!string.IsNullOrEmpty(target) && AppSettings.CheckServerPath(target)?.All(x => x.IsFounded) == true)
+                {
+                    pendingServerPath = null;
+                    AppSettings.ServerPath = target;
+                    AppSettings.LoadProfiles();
+                    AppSettings.Save();
+                    NotifyServerStateChanged();
+                    return;
+                }
                 AppSettings.Save();
+                NotifyServerStateChanged();
                 await ServerSelectDialog();
             }
         });
+
+        private async Task RedetectServerDirectoryAsync()
+        {
+            if (string.IsNullOrEmpty(ServerPath) || !Directory.Exists(ServerPath))
+            {
+                await ServerSelectDialog();
+                return;
+            }
+            if (TryApplyDetectedDirectory(ServerPath))
+                return;
+            pendingServerPath = ServerPath;
+            var checkResult = AppSettings.CheckServerPath(ServerPath);
+            if (checkResult?.All(x => x.IsFounded) == true)
+            {
+                AppSettings.LoadProfiles();
+                NotifyServerStateChanged();
+                return;
+            }
+            await dialogManager.ShowServerPathEditorDialog(checkResult, ServerPathEditorRetryCommand, faqCommand);
+        }
 
         private async Task ServerSelectDialog()
         {
@@ -188,29 +222,46 @@ namespace SPT_AKI_Profile_Editor.Views
                                                                      AppLocalization.GetLocalizedString("server_select"));
             if (success)
             {
+                pendingServerPath = path;
+                if (TryApplyDetectedDirectory(path))
+                    return;
+
                 var checkResult = AppSettings.CheckServerPath(path);
                 if (checkResult?.All(x => x.IsFounded) == true)
                 {
+                    pendingServerPath = null;
+                    AppSettings.SyncServerDirectoryFromPaths();
                     ServerPath = path;
+                    NotifyServerStateChanged();
                     return;
-                }
-
-                var detected = AppSettings.TryAutoDetectServerDirectory(path);
-                if (detected != null)
-                {
-                    var detectedResult = AppSettings.CheckServerPath(path,
-                                                                     DefaultValues.GetDefaultDirsList(detected),
-                                                                     DefaultValues.GetDefaultFilesList(detected));
-                    if (detectedResult?.All(x => x.IsFounded) == true)
-                    {
-                        ServerDirectory = detected;
-                        ServerPath = path;
-                        return;
-                    }
                 }
 
                 await dialogManager.ShowServerPathEditorDialog(checkResult, ServerPathEditorRetryCommand, faqCommand);
             }
+        }
+
+        private bool TryApplyDetectedDirectory(string path)
+        {
+            var detected = AppSettings.TryAutoDetectServerDirectory(path);
+            if (detected == null)
+                return false;
+            var detectedDirs = DefaultValues.GetDefaultDirsList(detected);
+            var detectedFiles = DefaultValues.GetDefaultFilesList(detected, path);
+            if (AppSettings.CheckServerPath(path, detectedDirs, detectedFiles)?.All(x => x.IsFounded) != true)
+                return false;
+            pendingServerPath = null;
+            AppSettings.ApplyServerLocation(path, detected);
+            NotifyServerStateChanged();
+            return true;
+        }
+
+        private void NotifyServerStateChanged()
+        {
+            OnPropertyChanged(nameof(ServerPath));
+            OnPropertyChanged(nameof(ServerDirectory));
+            OnPropertyChanged(nameof(ServerPathValid));
+            OnPropertyChanged(nameof(ServerHasAccounts));
+            OnPropertyChanged(nameof(HelperModManager));
         }
 
         private void OpenUrl(string url) => applicationManager.OpenUrl(url);
