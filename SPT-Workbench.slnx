@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SPT-AKI Profile Editor/SPT-AKI Profile Editor.csproj" />
+  <Project Path="Workbench.Tests/Workbench.Tests.csproj" />
+</Solution>

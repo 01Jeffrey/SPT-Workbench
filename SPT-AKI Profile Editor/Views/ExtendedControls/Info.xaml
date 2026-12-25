@@ -1,0 +1,119 @@
+<UserControl x:Class="SPT_AKI_Profile_Editor.Views.ExtendedControls.Info"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:extended="clr-namespace:SPT_AKI_Profile_Editor.Views.ExtendedControls"
+    xmlns:icons="http://metro.mahapps.com/winfx/xaml/iconpacks"
+    x:Name="Control" FontFamily="Microsoft YaHei UI" FontSize="13">
+    <UserControl.Resources>
+        <Style x:Key="Frame" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#406C809A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="18,13" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="Width" Value="70" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Opacity" Value=".8" />
+        </Style>
+        <Style x:Key="Row" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,9,0,0" />
+            <Setter Property="Height" Value="32" />
+        </Style>
+        <Style x:Key="PmcOnly" TargetType="DockPanel" BasedOn="{StaticResource Row}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ElementName=Control, Path=Character.IsScav}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="0,2,4,0" VerticalAlignment="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="11*" />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="10*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Frame}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Height="34" Margin="0,0,0,3">
+                        <icons:PackIconFontAwesome Kind="UserSolid" Foreground="#3677DA" Width="15" Height="16" VerticalAlignment="Center" />
+                        <TextBlock Margin="9,0" Text="基本信息" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Text="昵称" Style="{StaticResource Caption}" />
+                        <TextBox Padding="6,2" VerticalContentAlignment="Center" Text="{Binding ElementName=Control, Path=Character.Info.Nickname, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource PmcOnly}">
+                        <TextBlock Text="阵营" Style="{StaticResource Caption}" />
+                        <ComboBox ItemsSource="{Binding Sides}" SelectedItem="{Binding ElementName=Control, Path=Character.Info.Side, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Text="等级" Style="{StaticResource Caption}" />
+                        <extended:NumericUpDownExt Interval="1" Minimum="1" Maximum="{Binding ServerDatabase.ServerGlobals.Config.Exp.Level.MaxLevel}"
+                            NumericInputMode="Numbers" TextAlignment="Left" Value="{Binding ElementName=Control, Path=Character.Info.Level, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Text="经验" Style="{StaticResource Caption}" />
+                        <extended:NumericUpDownExt Interval="1000" Minimum="0" NumericInputMode="Numbers" TextAlignment="Left"
+                            StringFormat="N0" Maximum="{Binding ServerDatabase.ServerGlobals.Config.Exp.Level.MaxExp}"
+                            Value="{Binding ElementName=Control, Path=Character.Info.Experience, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <Slider Margin="70,5,0,0" Minimum="0" Maximum="{Binding ServerDatabase.ServerGlobals.Config.Exp.Level.MaxExp}"
+                            Value="{Binding ElementName=Control, Path=Character.Info.Experience}" ToolTip="拖动调整经验" />
+                    <Separator Margin="0,12,0,2" Opacity=".55" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Text="头部" Style="{StaticResource Caption}" />
+                        <ComboBox DisplayMemberPath="Value" SelectedValuePath="Key" ItemsSource="{Binding ServerDatabase.Heads}"
+                                  SelectedValue="{Binding ElementName=Control, Path=Character.Customization.Head}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Text="声音" Style="{StaticResource Caption}" />
+                        <ComboBox DisplayMemberPath="Value" SelectedValuePath="Key" ItemsSource="{Binding ServerDatabase.Voices}"
+                                  SelectedValue="{Binding ElementName=Control, Path=Character.Customization.Voice, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Text="口袋" Style="{StaticResource Caption}" />
+                        <ComboBox DisplayMemberPath="Value" SelectedValuePath="Key" ItemsSource="{Binding ServerDatabase.Pockets}"
+                                  SelectedValue="{Binding ElementName=Control, Path=Character.Inventory.Pockets}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource PmcOnly}" Opacity=".72">
+                        <TextBlock Text="版本" Style="{StaticResource Caption}" />
+                        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ElementName=Control, Path=Character.Info.GameVersion}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource PmcOnly}" Opacity=".72">
+                        <TextBlock Text="账号 ID" Style="{StaticResource Caption}" />
+                        <TextBlock VerticalAlignment="Center" Text="{Binding ElementName=Control, Path=Character.Aid}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Frame}">
+                <StackPanel>
+                    <DockPanel Height="34">
+                        <Button Content="全部恢复" Style="{StaticResource ActionButton}" DockPanel.Dock="Right"
+                                ToolTip="将当前角色的各部位生命、水分和能量恢复到各自上限" Click="RestoreHealth_Click" />
+                        <icons:PackIconFontAwesome Kind="HeartPulseSolid" Foreground="#138572" Width="18" Height="17" VerticalAlignment="Center" />
+                        <TextBlock Text="健康状态" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16" Margin="9,0" />
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,4" Opacity=".68">
+                        <TextBlock Width="65" Text="项目" />
+                        <TextBlock Width="67" TextAlignment="Center" Text="当前" />
+                        <TextBlock Width="67" TextAlignment="Center" Text="上限" />
+                    </StackPanel>
+                    <StackPanel>
+                        <extended:MetricView MetricName="头部" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.BodyParts.Head.Health}" />
+                        <extended:MetricView MetricName="胸部" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.BodyParts.Chest.Health}" />
+                        <extended:MetricView MetricName="腹部" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.BodyParts.Stomach.Health}" />
+                        <extended:MetricView MetricName="左臂" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.BodyParts.LeftArm.Health}" />
+                        <extended:MetricView MetricName="右臂" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.BodyParts.RightArm.Health}" />
+                        <extended:MetricView MetricName="左腿" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.BodyParts.LeftLeg.Health}" />
+                        <extended:MetricView MetricName="右腿" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.BodyParts.RightLeg.Health}" />
+                        <extended:MetricView MetricName="水分" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.Hydration}" />
+                        <extended:MetricView MetricName="能量" CharacterMetric="{Binding ElementName=Control, Path=Character.Health.Energy}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

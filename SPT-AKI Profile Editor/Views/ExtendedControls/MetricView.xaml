@@ -1,0 +1,24 @@
+<UserControl x:Class="SPT_AKI_Profile_Editor.Views.ExtendedControls.MetricView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="Control">
+    <DockPanel Height="32" Margin="0,4">
+        <TextBlock Text="{Binding ElementName=Control, Path=MetricName}" Width="65" VerticalAlignment="Center" />
+        <TextBox Width="59" Margin="4,0" PreviewTextInput="NumberValidationTextBox"
+                 Text="{Binding ElementName=Control, Path=CharacterMetric.Current, StringFormat=F0, UpdateSourceTrigger=PropertyChanged}"
+                 TextAlignment="Center" VerticalContentAlignment="Center" />
+        <TextBox Width="59" Margin="4,0" PreviewTextInput="NumberValidationTextBox"
+                 Text="{Binding ElementName=Control, Path=CharacterMetric.Maximum, StringFormat=F0, UpdateSourceTrigger=PropertyChanged}"
+                 TextAlignment="Center" VerticalContentAlignment="Center" />
+        <ProgressBar Height="6" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#229D88" Background="#246580A0"
+                     Maximum="{Binding ElementName=Control, Path=CharacterMetric.Maximum, Mode=OneWay}"
+                     Value="{Binding ElementName=Control, Path=CharacterMetric.Current, Mode=OneWay}">
+            <ProgressBar.Template>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="3">
+                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="3" HorizontalAlignment="Left" />
+                    </Border>
+                </ControlTemplate>
+            </ProgressBar.Template>
+        </ProgressBar>
+    </DockPanel>
+</UserControl>
