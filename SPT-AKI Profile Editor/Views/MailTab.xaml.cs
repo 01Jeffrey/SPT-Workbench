@@ -58,7 +58,8 @@ namespace SPT_AKI_Profile_Editor.Views
             var banned = AppData.AppSettings?.BannedItems ?? [];
             catalog = db.Values
                 .Where(x => x != null && !string.IsNullOrWhiteSpace(x.Id) && x.Type == "Item"
-                    && x.Properties != null && !banned.Contains(x.Id) && !x.Properties.QuestItem)
+                    && x.Properties != null && !banned.Contains(x.Id) && !x.Properties.QuestItem
+                    && !(x.LocalizedName?.StartsWith("!!!DO NOT USE", StringComparison.OrdinalIgnoreCase) ?? false))
                 .Select(x => new MailCatalogItem(
                     x.Id,
                     string.IsNullOrWhiteSpace(x.LocalizedName) ? x.Id : x.LocalizedName,

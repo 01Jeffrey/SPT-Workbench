@@ -516,8 +516,15 @@ internal static class Program
         bitmap.Render(element);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(Path.Combine(AppContext.BaseDirectory, file));
-        encoder.Save(stream);
+        string outFile = Path.Combine(AppContext.BaseDirectory, file);
+        using (var stream = File.Create(outFile))
+            encoder.Save(stream);
+        string exportDir = Environment.GetEnvironmentVariable("WORKBENCH_SAVE_SHOTS");
+        if (!string.IsNullOrEmpty(exportDir))
+        {
+            Directory.CreateDirectory(exportDir);
+            File.Copy(outFile, Path.Combine(exportDir, file), true);
+        }
     }
 
     static void Require(bool value, string error)

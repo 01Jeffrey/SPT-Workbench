@@ -2,6 +2,7 @@
     x:Class="SPT_AKI_Profile_Editor.Views.TacticalMapTab"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
     xmlns:icons="http://metro.mahapps.com/winfx/xaml/iconpacks"
     Loaded="TacticalMapTab_Loaded">
     <DockPanel>
@@ -15,9 +16,10 @@
                 <ComboBox x:Name="LevelSelector" Width="135" DisplayMemberPath="Label" SelectionChanged="LevelSelector_SelectionChanged" Margin="0,0,12,0" />
                 <CheckBox x:Name="ShowLabelsCheck" Content="显示地标" IsChecked="True" Checked="OverlayToggle_Changed" Unchecked="OverlayToggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" />
                 <CheckBox x:Name="ShowMarkersCheck" Content="显示钥匙门/点位" IsChecked="True" Checked="OverlayToggle_Changed" Unchecked="OverlayToggle_Changed" VerticalAlignment="Center" Margin="0,0,10,0" />
-                <TextBox x:Name="MarkerFilterBox" Width="130" Height="28" VerticalContentAlignment="Center" Padding="6,0"
-                         ToolTip="筛选地标或钥匙门名称" TextChanged="MarkerFilterBox_TextChanged" Margin="0,0,10,0" />
-                <Button Style="{StaticResource ActionButton}" Content="重置视角" Click="ResetView_Click" Padding="10,4" MinHeight="28" />
+                <TextBox x:Name="MarkerFilterBox" Width="150" Height="28" VerticalContentAlignment="Center" Padding="6,0"
+                         mah:TextBoxHelper.Watermark="筛选地标或钥匙..."
+                         ToolTip="筛选地标或钥匙门名称" TextChanged="MarkerFilterBox_TextChanged" Margin="0,4,10,0" />
+                <Button Style="{StaticResource ActionButton}" Content="重置视角" Click="ResetView_Click" Padding="10,4" MinHeight="28" Margin="0,4,0,0" />
             </WrapPanel>
         </Border>
 
@@ -32,18 +34,21 @@
 
         <Border x:Name="Viewport" ClipToBounds="True" Background="#121822" CornerRadius="8"
                 BorderThickness="1" BorderBrush="{DynamicResource MahApps.Brushes.Gray8}"
+                SizeChanged="Viewport_SizeChanged"
                 MouseWheel="Viewport_MouseWheel" MouseLeftButtonDown="Viewport_MouseLeftButtonDown"
                 MouseMove="Viewport_MouseMove" MouseLeftButtonUp="Viewport_MouseLeftButtonUp" Cursor="Hand">
-            <Grid x:Name="MapHost" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0">
-                <Grid.RenderTransform>
-                    <TransformGroup>
-                        <ScaleTransform x:Name="MapScale" ScaleX="1" ScaleY="1" />
-                        <TranslateTransform x:Name="MapTranslate" X="0" Y="0" />
-                    </TransformGroup>
-                </Grid.RenderTransform>
-                <Image x:Name="MapImage" Stretch="None" RenderOptions.BitmapScalingMode="HighQuality" />
-                <Canvas x:Name="OverlayCanvas" IsHitTestVisible="False" />
-            </Grid>
+            <Canvas>
+                <Grid x:Name="MapHost" RenderTransformOrigin="0,0">
+                    <Grid.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="MapScale" ScaleX="1" ScaleY="1" />
+                            <TranslateTransform x:Name="MapTranslate" X="0" Y="0" />
+                        </TransformGroup>
+                    </Grid.RenderTransform>
+                    <Image x:Name="MapImage" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Canvas x:Name="OverlayCanvas" IsHitTestVisible="False" />
+                </Grid>
+            </Canvas>
         </Border>
     </DockPanel>
 </UserControl>

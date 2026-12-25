@@ -3,7 +3,10 @@ using SPT_AKI_Profile_Editor.Core;
 using Svg.Skia;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -21,6 +24,7 @@ namespace SPT_AKI_Profile_Editor.Views
         private TacticalMapInfo currentMap;
         private int currentLevel;
         private double canvasW = 1600, canvasH = 900;
+        private bool hasFittedViewport;
         private bool dragging;
         private Point dragStart;
         private double startTx, startTy;
@@ -74,6 +78,8 @@ namespace SPT_AKI_Profile_Editor.Views
             MapImage.Source = bmp;
             canvasW = bmp.PixelWidth;
             canvasH = bmp.PixelHeight;
+            MapImage.Width = canvasW;
+            MapImage.Height = canvasH;
             OverlayCanvas.Width = canvasW;
             OverlayCanvas.Height = canvasH;
             MapHost.Width = canvasW;
@@ -83,11 +89,34 @@ namespace SPT_AKI_Profile_Editor.Views
             MapInfoText.Text = $"{currentMap.DisplayName} · 当前楼层 L{currentLevel} · 地标 {currentMap.Labels.Count} / 点位 {currentMap.Markers.Count}（滚轮缩放，左键拖拽）";
         }
 
+        private static SKRect ReadSvgViewBox(string svgPath, SKRect fallback)
+        {
+            try
+            {
+                string head = File.ReadAllText(svgPath);
+                if (head.Length > 2000) head = head[..2000];
+                var m = Regex.Match(head, @"viewBox\s*=\s*""([^""]+)""");
+                if (m.Success)
+                {
+                    var parts = m.Groups[1].Value.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length == 4
+                        && float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+                        && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+                        && float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float w)
+                        && float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float h)
+                        && w > 0 && h > 0)
+                        return new SKRect(x, y, x + w, y + h);
+                }
+            }
+            catch { }
+            return fallback;
+        }
+
         private static BitmapSource BuildLayeredBitmap(TacticalMapInfo map, int selectedLevel)
         {
             var layers = map.Layers.Where(l => l.Level <= selectedLevel).OrderBy(l => l.Level).ToList();
             if (layers.Count == 0) layers = map.Layers;
-            var svgs = new List<(MapLayerInfo Layer, SKSvg Svg)>();
+            var svgs = new List<(MapLayerInfo Layer, SKSvg Svg, SKRect ViewBox)>();
             float refW = 0, refH = 0;
             try
             {
@@ -96,10 +125,10 @@ namespace SPT_AKI_Profile_Editor.Views
                     var svg = new SKSvg();
                     if (svg.Load(layer.SvgPath) != null && svg.Picture != null)
                     {
-                        var r = svg.Picture.CullRect;
-                        if (r.Width > refW) refW = r.Width;
-                        if (r.Height > refH) refH = r.Height;
-                        svgs.Add((layer, svg));
+                        var vb = ReadSvgViewBox(layer.SvgPath, svg.Picture.CullRect);
+                        if (vb.Width > refW) refW = vb.Width;
+                        if (vb.Height > refH) refH = vb.Height;
+                        svgs.Add((layer, svg, vb));
                     }
                     else svg.Dispose();
                 }
@@ -115,15 +144,14 @@ namespace SPT_AKI_Profile_Editor.Views
                 var canvas = surface.Canvas;
                 canvas.Clear(new SKColor(18, 24, 34));
 
-                foreach (var (layer, svg) in svgs)
+                foreach (var (layer, svg, vb) in svgs)
                 {
-                    var rect = svg.Picture!.CullRect;
-                    if (rect.Width <= 0 || rect.Height <= 0) continue;
+                    if (vb.Width <= 0 || vb.Height <= 0) continue;
                     byte alpha = layer.Level == selectedLevel ? (byte)255 : (byte)85;
                     using var paint = new SKPaint { Color = new SKColor(255, 255, 255, alpha), IsAntialias = true };
                     canvas.Save();
-                    canvas.Scale(pxW / rect.Width, pxH / rect.Height);
-                    canvas.Translate(-rect.Left, -rect.Top);
+                    canvas.Scale(pxW / vb.Width, pxH / vb.Height);
+                    canvas.Translate(-vb.Left, -vb.Top);
                     canvas.DrawPicture(svg.Picture, paint);
                     canvas.Restore();
                 }
@@ -137,7 +165,7 @@ namespace SPT_AKI_Profile_Editor.Views
             }
             finally
             {
-                foreach (var (_, svg) in svgs) svg.Dispose();
+                foreach (var (_, svg, _) in svgs) svg.Dispose();
             }
         }
 
@@ -199,10 +227,18 @@ namespace SPT_AKI_Profile_Editor.Views
 
         private void ResetView_Click(object sender, RoutedEventArgs e) => FitToViewport();
 
+        private void Viewport_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (currentMap != null && (!hasFittedViewport || e.PreviousSize.Width < 10))
+                FitToViewport();
+        }
+
         private void FitToViewport()
         {
-            double vw = Viewport.ActualWidth > 10 ? Viewport.ActualWidth : 900;
-            double vh = Viewport.ActualHeight > 10 ? Viewport.ActualHeight : 600;
+            if (Viewport.ActualWidth <= 10 || Viewport.ActualHeight <= 10) return;
+            hasFittedViewport = true;
+            double vw = Viewport.ActualWidth;
+            double vh = Viewport.ActualHeight;
             double s = Math.Min(vw / canvasW, vh / canvasH) * 0.96;
             s = Math.Clamp(s, 0.15, 4.0);
             MapScale.ScaleX = s;
