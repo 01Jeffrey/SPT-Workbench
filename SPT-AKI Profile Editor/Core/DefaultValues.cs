@@ -62,6 +62,49 @@ namespace SPT_AKI_Profile_Editor.Core
         ];
 
         public static readonly string[] ServerExecutableNames = ["Server.exe", "SPT.Server.exe"];
+        private static readonly byte[] AppHostMarker = System.Text.Encoding.ASCII.GetBytes("SPT.Server.dll");
+
+        public static bool IsSptServerExecutable(string fullPath)
+        {
+            if (string.IsNullOrWhiteSpace(fullPath) || !File.Exists(fullPath))
+                return false;
+            try
+            {
+                var vi = System.Diagnostics.FileVersionInfo.GetVersionInfo(fullPath);
+                string meta = $"{vi.OriginalFilename}|{vi.InternalName}|{vi.ProductName}";
+                if (meta.Contains("Launcher", StringComparison.OrdinalIgnoreCase))
+                    return false;
+                if (meta.Contains("SPT.Server", StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                var fi = new FileInfo(fullPath);
+                if (fi.Length > 0 && fi.Length <= 4 * 1024 * 1024)
+                {
+                    byte[] bytes = File.ReadAllBytes(fullPath);
+                    if (bytes.AsSpan().IndexOf(AppHostMarker) >= 0)
+                        return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        public static bool IsTarkovClientExecutable(string fullPath)
+        {
+            if (string.IsNullOrWhiteSpace(fullPath) || !File.Exists(fullPath))
+                return false;
+            try
+            {
+                string fileName = Path.GetFileNameWithoutExtension(fullPath);
+                if (string.Equals(fileName, "EscapeFromTarkov", StringComparison.OrdinalIgnoreCase))
+                    return true;
+                var vi = System.Diagnostics.FileVersionInfo.GetVersionInfo(fullPath);
+                string meta = $"{vi.OriginalFilename}|{vi.InternalName}|{vi.ProductName}|{vi.FileDescription}";
+                return meta.Contains("EscapeFromTarkov", StringComparison.OrdinalIgnoreCase)
+                    || meta.Contains("Escape From Tarkov", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
 
         public static string ResolveServerExecutable(string rootPath, string serverDirectory)
         {
@@ -69,10 +112,23 @@ namespace SPT_AKI_Profile_Editor.Core
             if (!string.IsNullOrWhiteSpace(rootPath))
             {
                 string baseDir = Path.Combine(rootPath, normalizedDir);
-                foreach (var exe in ServerExecutableNames)
+                if (Directory.Exists(baseDir))
                 {
-                    if (File.Exists(Path.Combine(baseDir, exe)))
-                        return exe;
+                    // 1. Content/PE signature match (works for ANY renamed .exe like 123abc.exe)
+                    foreach (string exePath in Directory.EnumerateFiles(baseDir, "*.exe"))
+                    {
+                        if (IsSptServerExecutable(exePath))
+                            return Path.GetFileName(exePath);
+                    }
+                    // 2. Fallback to conventional executable names (e.g., empty test fixtures)
+                    foreach (var exe in ServerExecutableNames)
+                    {
+                        if (File.Exists(Path.Combine(baseDir, exe)))
+                            return exe;
+                    }
+                    // 3. Final fallback: core server DLL present even if .exe was removed
+                    if (File.Exists(Path.Combine(baseDir, "SPT.Server.dll")))
+                        return "SPT.Server.dll";
                 }
             }
             return ServerExecutableNames[0];

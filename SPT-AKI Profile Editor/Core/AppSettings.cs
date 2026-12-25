@@ -269,11 +269,33 @@ namespace SPT_AKI_Profile_Editor.Core
             files ??= FilesList;
             var result = new List<ServerPathEntry>();
 
-            result.AddRange(files.Select(x => new ServerPathEntry(x.Key, x.Value, File.Exists(Path.Combine(path, x.Value)))));
+            foreach (var entry in files.ToList())
+            {
+                string relPath = entry.Value;
+                bool exists = File.Exists(Path.Combine(path, relPath));
+                if (!exists && entry.Key == SPTServerFile.serverexe)
+                {
+                    string subDir = Path.GetDirectoryName(relPath) ?? ServerDirectory ?? string.Empty;
+                    string resolved = DefaultValues.ResolveServerExecutable(path, subDir);
+                    string candidate = Path.Combine(subDir, resolved);
+                    if (File.Exists(Path.Combine(path, candidate)))
+                    {
+                        relPath = candidate;
+                        files[entry.Key] = candidate;
+                        exists = true;
+                    }
+                }
+                result.Add(new ServerPathEntry(entry.Key, relPath, exists));
+            }
             result.AddRange(dirs.Select(x => new ServerPathEntry(x.Key, x.Value, Directory.Exists(Path.Combine(path, x.Value)))));
 
             return result;
         }
+
+        private static readonly HashSet<string> SkipScanDirs = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "BepInEx", "EscapeFromTarkov_Data", "Logs", "dotnet", "D3D12", "user", "SPT_Data", ".git", "cache"
+        };
 
         public static string TryAutoDetectServerDirectory(string rootPath)
         {
@@ -290,11 +312,29 @@ namespace SPT_AKI_Profile_Editor.Core
             if (LooksLikeServerDir(rootPath))
                 return "";
 
-            foreach (var dir in Directory.GetDirectories(rootPath).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            var level1 = Directory.GetDirectories(rootPath)
+                .Where(d => !SkipScanDirs.Contains(Path.GetFileName(d)))
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var dir in level1)
             {
-                string name = Path.GetFileName(dir);
                 if (LooksLikeServerDir(dir))
-                    return name;
+                    return Path.GetFileName(dir);
+            }
+
+            foreach (var dir in level1)
+            {
+                try
+                {
+                    foreach (var sub in Directory.GetDirectories(dir).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                    {
+                        if (SkipScanDirs.Contains(Path.GetFileName(sub))) continue;
+                        if (LooksLikeServerDir(sub))
+                            return Path.Combine(Path.GetFileName(dir), Path.GetFileName(sub));
+                    }
+                }
+                catch { }
             }
 
             return null;
@@ -304,8 +344,15 @@ namespace SPT_AKI_Profile_Editor.Core
         {
             if (!Directory.Exists(Path.Combine(path, "SPT_Data", "database")))
                 return false;
-            return File.Exists(Path.Combine(path, "SPT.Server.dll"))
-                || File.Exists(Path.Combine(path, "Server.exe"))
+            if (File.Exists(Path.Combine(path, "SPT.Server.dll")))
+                return true;
+            try
+            {
+                if (Directory.EnumerateFiles(path, "*.exe").Any(DefaultValues.IsSptServerExecutable))
+                    return true;
+            }
+            catch { }
+            return File.Exists(Path.Combine(path, "Server.exe"))
                 || File.Exists(Path.Combine(path, "SPT.Server.exe"))
                 || Directory.Exists(Path.Combine(path, "user", "profiles"));
         }

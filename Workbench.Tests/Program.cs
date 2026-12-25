@@ -164,6 +164,23 @@ internal static class Program
             Require(files[SPT_AKI_Profile_Editor.Core.HelperClasses.SPTServerFile.serverexe].EndsWith("SPT.Server.exe"), "SPT.Server.exe not resolved.");
             Require(AppData.AppSettings.CheckServerPath(fakeRoot, DefaultValues.GetDefaultDirsList("SPT"), files).All(x => x.IsFounded), "SPT.Server.exe path check failed.");
             Require(AppSettings.TryInferServerDirectory(files, DefaultValues.GetDefaultDirsList("SPT")) == "SPT", "ServerDirectory inference failed.");
+
+            // Test arbitrary renamed executable (digits/letters/Chinese) + decoy Launcher.exe
+            File.Delete(Path.Combine(sptDir, "SPT.Server.exe"));
+            File.WriteAllBytes(Path.Combine(sptDir, "Launcher.exe"), System.Text.Encoding.ASCII.GetBytes("MZ...SPT.Launcher.dll..."));
+            File.WriteAllBytes(Path.Combine(sptDir, "98765_abc_启动.exe"), System.Text.Encoding.ASCII.GetBytes("MZ...SPT.Server.dll..."));
+            var staleFiles = DefaultValues.GetDefaultFilesList("SPT");
+            Require(AppData.AppSettings.CheckServerPath(fakeRoot, DefaultValues.GetDefaultDirsList("SPT"), staleFiles).All(x => x.IsFounded),
+                "Arbitrarily renamed server exe not detected.");
+            Require(staleFiles[SPT_AKI_Profile_Editor.Core.HelperClasses.SPTServerFile.serverexe].EndsWith("98765_abc_启动.exe"),
+                "Renamed server exe was not resolved accurately.");
+            File.Delete(Path.Combine(sptDir, "98765_abc_启动.exe"));
+            File.WriteAllBytes(Path.Combine(sptDir, "SPT.Server.dll"), []);
+            var dllFallback = DefaultValues.GetDefaultFilesList("SPT", fakeRoot);
+            Require(dllFallback[SPT_AKI_Profile_Editor.Core.HelperClasses.SPTServerFile.serverexe].EndsWith("SPT.Server.dll"),
+                "SPT.Server.dll fallback failed.");
+            File.Delete(Path.Combine(sptDir, "SPT.Server.dll"));
+
             bool missingDllMsg = false;
             try { ServerInstallation.Validate(sptDir); }
             catch (InvalidOperationException ex) { missingDllMsg = ex.Message.Contains("SPT.Server.dll"); }

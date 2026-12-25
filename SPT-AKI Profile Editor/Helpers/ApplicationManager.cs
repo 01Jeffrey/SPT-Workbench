@@ -99,35 +99,7 @@ namespace SPT_AKI_Profile_Editor.Helpers
                     return false;
                 string runtime = Path.TrimEndingDirectorySeparator(Path.GetFullPath(
                     Path.Combine(serverPath, AppData.AppSettings.ServerDirectory ?? string.Empty)));
-                string gameRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(serverPath));
-                string parentRoot = Path.GetDirectoryName(runtime);
-
-                foreach (string procName in new[] { "Server", "SPT.Server", "EscapeFromTarkov" })
-                {
-                    foreach (var p in Process.GetProcessesByName(procName))
-                    {
-                        using (p)
-                        {
-                            string exe;
-                            try { exe = p.MainModule?.FileName; }
-                            catch { continue; }
-                            if (string.IsNullOrEmpty(exe)) continue;
-                            string dir = Path.TrimEndingDirectorySeparator(Path.GetDirectoryName(exe) ?? string.Empty);
-                            if (procName == "EscapeFromTarkov")
-                            {
-                                if (string.Equals(dir, gameRoot, StringComparison.OrdinalIgnoreCase)
-                                    || string.Equals(dir, runtime, StringComparison.OrdinalIgnoreCase)
-                                    || (!string.IsNullOrEmpty(parentRoot) && string.Equals(dir, parentRoot, StringComparison.OrdinalIgnoreCase)))
-                                    return true;
-                            }
-                            else if (string.Equals(dir, runtime, StringComparison.OrdinalIgnoreCase))
-                            {
-                                return true;
-                            }
-                        }
-                    }
-                }
-                return false;
+                return ServerInstallation.IsServerOrClientRunning(runtime, serverPath);
             }
 
             if (string.IsNullOrEmpty(name))
