@@ -16,7 +16,7 @@
                         </Border>
                         <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="SPT 综合修改器 (SPT Workbench)" FontSize="19" FontWeight="SemiBold" />
-                            <TextBlock Text="版本 5.2.2 · 面向 SPT 5.0.0 的 Windows 桌面修改器" FontSize="12" Opacity="0.72" Margin="0,3,0,0" />
+                            <TextBlock Text="版本 5.2.3 · 面向 SPT 5.0.0 的 Windows 桌面修改器" FontSize="12" Opacity="0.72" Margin="0,3,0,0" />
                         </StackPanel>
                     </StackPanel>
                     <TextBlock TextWrapping="Wrap" LineHeight="24" FontSize="14" Margin="0,16,0,0"

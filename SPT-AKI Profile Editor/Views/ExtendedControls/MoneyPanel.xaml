@@ -42,9 +42,9 @@
             Margin="5"
             Text="{Binding AppLocalization.Translations[tab_stash_mod_items], FallbackValue=tab_stash_mod_items}"
             Visibility="{Binding Profile.Characters.Pmc.Inventory.ContainsModdedItems, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <StackPanel Grid.Row="1" Orientation="Horizontal">
-            <StackPanel.Style>
-                <Style TargetType="StackPanel">
+        <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <WrapPanel.Style>
+                <Style TargetType="WrapPanel">
                     <Setter Property="IsEnabled" Value="True" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Profile.Characters.Pmc.Inventory.ContainsModdedItems}" Value="True">
@@ -52,7 +52,7 @@
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </StackPanel.Style>
+            </WrapPanel.Style>
             <iconPacks:PackIconFontAwesome
                 Width="15"
                 Height="15"
@@ -100,6 +100,27 @@
                 Command="{Binding AddMoney}"
                 CommandParameter="{Binding AppSettings.MoneysDollarsTpl}"
                 Template="{StaticResource addButton}" />
-        </StackPanel>
+            <iconPacks:PackIconFontAwesome
+                Width="15"
+                Height="15"
+                Margin="14,0,0,0"
+                VerticalAlignment="Center"
+                Kind="CoinsSolid" />
+            <Label
+                Margin="4,0,4,0"
+                VerticalAlignment="Center"
+                Content="TC 币"
+                FontWeight="Bold" />
+            <extendedcontrols:NumericUpDownExt
+                Width="130"
+                Height="28"
+                VerticalAlignment="Center"
+                Interval="100"
+                Minimum="0"
+                NumericInputMode="Numbers"
+                StringFormat="N0"
+                TextAlignment="Left"
+                Value="{Binding Profile.Characters.Pmc.TarCoinBalance, UpdateSourceTrigger=PropertyChanged}" />
+        </WrapPanel>
     </Grid>
 </UserControl>
