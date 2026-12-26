@@ -19,8 +19,8 @@ namespace ItemTuner
         {
             get
             {
-                // 嵌套路径（如 Cartridges[0]._max_count）只显示中文，避免太啰嗦
-                if (Key.IndexOf('[') >= 0)
+                // 嵌套路径（如 Cartridges[0]._max_count 或 effects_damage.Pain.duration）只显示中文，避免太啰嗦
+                if (Key.IndexOf('[') >= 0 || Key.IndexOf('.') >= 0)
                     return string.IsNullOrEmpty(Unit) ? Zh : Zh + " " + Unit;
 
                 return string.IsNullOrEmpty(Unit) ? Zh + "  (" + Key + ")" : Zh + " " + Unit + "  (" + Key + ")";
@@ -35,6 +35,8 @@ namespace ItemTuner
         public const string FamilyWeapon = "枪械";
         public const string FamilyAmmo = "弹药";
         public const string FamilyArmor = "护甲";
+        public const string FamilyContainer = "容器与仓库";
+        public const string FamilyMedical = "医疗与针剂";
         public const string FamilyOther = "其他";
 
         // 护甲子类
@@ -42,6 +44,14 @@ namespace ItemTuner
         public const string RoleLiner = "内衬/软甲";
         public const string RolePlate = "硬插板";
         public const string RoleMisc = "其他护甲";
+
+        // 容器子类
+        public const string ContainerStash = "主仓库 (Stash)";
+        public const string ContainerBackpack = "背包";
+        public const string ContainerCase = "箱子与容器";
+        public const string ContainerRig = "弹挂与胸挂";
+        public const string ContainerSecurePocket = "安全箱与口袋";
+        public const string ContainerOther = "其他容器";
 
         /// <summary>armorColliders 部位名 -> 中文</summary>
         public static readonly Dictionary<string, string> ZoneZh = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -66,13 +76,13 @@ namespace ItemTuner
             { "RightUpperArm",     "右上臂" },
         };
 
-        /// <summary>所有带嵌套路径的字段名（含 '['），供 mod 物品解析时统一捕获。</summary>
+        /// <summary>所有带嵌套路径的字段名（含 '[' 或 '.'），供 mod 物品解析时统一捕获。</summary>
         public static IEnumerable<string> NestedKeys()
         {
             var set = new List<string>();
-            foreach (var fam in new[] { FamilyMod, FamilyWeapon, FamilyAmmo, FamilyArmor, FamilyOther })
+            foreach (var fam in AllFamilies)
                 foreach (var spec in For(fam))
-                    if (spec.Key.IndexOf('[') >= 0 && !set.Contains(spec.Key)) set.Add(spec.Key);
+                    if ((spec.Key.IndexOf('[') >= 0 || spec.Key.IndexOf('.') >= 0) && !set.Contains(spec.Key)) set.Add(spec.Key);
             return set;
         }
 
@@ -82,7 +92,34 @@ namespace ItemTuner
             return ZoneZh.TryGetValue(raw ?? "", out zh) ? zh : (raw ?? "");
         }
 
-        public static readonly string[] AllFamilies = { FamilyMod, FamilyWeapon, FamilyAmmo, FamilyArmor, FamilyOther };
+        public static readonly string[] AllFamilies = { FamilyMod, FamilyWeapon, FamilyAmmo, FamilyArmor, FamilyContainer, FamilyMedical, FamilyOther };
+
+        private static List<FieldSpec> BuildGridFields(int maxGrids = 16)
+        {
+            var list = new List<FieldSpec>(maxGrids * 2);
+            for (int i = 0; i < maxGrids; i++)
+            {
+                string label = i == 0 ? "内部宽(格区1)" : $"格区{i + 1} 内部宽";
+                string labelV = i == 0 ? "内部高(格区1)" : $"格区{i + 1} 内部高";
+                list.Add(new FieldSpec($"Grids[{i}]._props.cellsH", label, "格", true));
+                list.Add(new FieldSpec($"Grids[{i}]._props.cellsV", labelV, "格", true));
+            }
+            return list;
+        }
+
+        private static readonly List<FieldSpec> ContainerFields = CreateContainerFields();
+
+        private static List<FieldSpec> CreateContainerFields()
+        {
+            var list = BuildGridFields(16);
+            list.Add(new FieldSpec("Width",                  "外形占地宽", "格", true));
+            list.Add(new FieldSpec("Height",                 "外形占地高", "格", true));
+            list.Add(new FieldSpec("Weight",                 "重量",       "kg", false));
+            list.Add(new FieldSpec("speedPenaltyPercent",    "移速惩罚",   "%",  false));
+            list.Add(new FieldSpec("mousePenalty",           "转向惩罚",   "%",  false));
+            list.Add(new FieldSpec("weaponErgonomicPenalty", "人机惩罚",   "",   false));
+            return list;
+        }
 
         private static readonly List<FieldSpec> ModFields = new List<FieldSpec>
         {
@@ -152,28 +189,57 @@ namespace ItemTuner
             new FieldSpec("Weight",                 "重量",            "kg",    false),
         };
 
-        private static readonly List<FieldSpec> ArmorFields = new List<FieldSpec>
+        private static readonly List<FieldSpec> ArmorFields = CreateArmorFields();
+
+        private static List<FieldSpec> CreateArmorFields()
         {
-            new FieldSpec("armorClass",             "防护等级",        "级",    true),
-            new FieldSpec("Durability",             "当前耐久",        "",      false),
-            new FieldSpec("MaxDurability",          "耐久上限",        "",      false),
-            new FieldSpec("BluntThroughput",        "钝伤穿透率",      "",      false),
-            new FieldSpec("Indestructibility",      "不可破坏度",      "",      false),
-            new FieldSpec("speedPenaltyPercent",    "移速惩罚",        "%",     false),
-            new FieldSpec("mousePenalty",           "转向惩罚",        "%",     false),
-            new FieldSpec("weaponErgonomicPenalty", "人机惩罚",        "",      false),
-            new FieldSpec("RepairCost",             "维修费",          "",      false),
-            new FieldSpec("Weight",                 "重量",            "kg",    false),
+            var list = new List<FieldSpec>
+            {
+                new FieldSpec("armorClass",             "防护等级",        "级",    true),
+                new FieldSpec("Durability",             "当前耐久",        "",      false),
+                new FieldSpec("MaxDurability",          "耐久上限",        "",      false),
+                new FieldSpec("BluntThroughput",        "钝伤穿透率",      "",      false),
+                new FieldSpec("Indestructibility",      "不可破坏度",      "",      false),
+                new FieldSpec("speedPenaltyPercent",    "移速惩罚",        "%",     false),
+                new FieldSpec("mousePenalty",           "转向惩罚",        "%",     false),
+                new FieldSpec("weaponErgonomicPenalty", "人机惩罚",        "",      false),
+                new FieldSpec("RepairCost",             "维修费",          "",      false),
+                new FieldSpec("Weight",                 "重量",            "kg",    false),
+            };
+            list.AddRange(BuildGridFields(16));
+            return list;
+        }
+
+        private static readonly List<FieldSpec> MedicalFields = new List<FieldSpec>
+        {
+            new FieldSpec("MaxHpResource",                                  "总医疗量 / 可用次数", "",   true),
+            new FieldSpec("hpResourceRate",                                 "单次治疗血量",        "",   true),
+            new FieldSpec("medUseTime",                                     "使用耗时",            "秒", false),
+            new FieldSpec("effects_damage.Pain.duration",                   "止痛持续时间",        "秒", true),
+            new FieldSpec("effects_damage.LightBleeding.cost",              "止轻出血消耗",        "",   true),
+            new FieldSpec("effects_damage.HeavyBleeding.cost",              "止重出血消耗",        "",   true),
+            new FieldSpec("effects_damage.Fracture.cost",                   "治骨折消耗",          "",   true),
+            new FieldSpec("effects_damage.DestroyedPart.healthPenaltyMin",  "手术惩罚下限",        "%",  true),
+            new FieldSpec("effects_damage.DestroyedPart.healthPenaltyMax",  "手术惩罚上限",        "%",  true),
+            new FieldSpec("StackMaxSize",                                   "最大堆叠数",          "",   true),
+            new FieldSpec("Width",                                          "占用宽",              "格", true),
+            new FieldSpec("Height",                                         "占用高",              "格", true),
+            new FieldSpec("Weight",                                         "重量",                "kg", false),
         };
 
         private static readonly List<FieldSpec> OtherFields = new List<FieldSpec>
         {
-            new FieldSpec("ExplDelay",  "引爆延迟", "秒", false),
-            new FieldSpec("ArmingTime", "解除保险时间", "秒", false),
-            new FieldSpec("StackMaxSize", "最大堆叠数", "", true),
-            new FieldSpec("StackMinRandom", "随机堆叠下限", "", true),
-            new FieldSpec("StackMaxRandom", "随机堆叠上限", "", true),
-            new FieldSpec("Weight", "重量", "kg", false),
+            new FieldSpec("MaximumNumberOfUsage", "钥匙可用次数", "", true),
+            new FieldSpec("MaxResource",          "资源/食物容量", "", true),
+            new FieldSpec("foodUseTime",          "进食耗时", "秒", false),
+            new FieldSpec("ExplDelay",            "引爆延迟", "秒", false),
+            new FieldSpec("ArmingTime",           "解除保险时间", "秒", false),
+            new FieldSpec("StackMaxSize",         "最大堆叠数", "", true),
+            new FieldSpec("StackMinRandom",       "随机堆叠下限", "", true),
+            new FieldSpec("StackMaxRandom",       "随机堆叠上限", "", true),
+            new FieldSpec("Width",                "占用宽", "格", true),
+            new FieldSpec("Height",               "占用高", "格", true),
+            new FieldSpec("Weight",               "重量", "kg", false),
         };
 
         public static List<FieldSpec> For(string family)
@@ -184,6 +250,8 @@ namespace ItemTuner
                 case FamilyAmmo: return AmmoFields;
                 case FamilyArmor: return ArmorFields;
                 case FamilyMod: return ModFields;
+                case FamilyContainer: return ContainerFields;
+                case FamilyMedical: return MedicalFields;
                 default: return OtherFields;
             }
         }

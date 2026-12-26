@@ -41,7 +41,28 @@ namespace ItemTuner
         public List<string> Owners = new List<string>();   // 所属装备 · 槽位
         public string Material;                      // ArmorMaterial
 
-        public string ListSubtitle => Family + "  ·  " + Id;
+        // 容器/仓库与医疗信息
+        public string ContainerRole;                 // 主仓库、背包、箱子与容器、弹挂与胸挂、安全箱与口袋
+        public string StimulatorBuffKey;             // 针剂/药膏关联的 globals.json Buffs 键名（如 BuffseTGchange）
+        public bool HasGrids => Values.Keys.Any(k => k.StartsWith("Grids[", StringComparison.Ordinal));
+        public int TotalGridCells
+        {
+            get
+            {
+                int total = 0;
+                for (int i = 0; i < 16; i++)
+                {
+                    if (Values.TryGetValue($"Grids[{i}]._props.cellsH", out double w)
+                        && Values.TryGetValue($"Grids[{i}]._props.cellsV", out double h))
+                        total += (int)Math.Round(w) * (int)Math.Round(h);
+                }
+                return total;
+            }
+        }
+
+        public string ListSubtitle => !string.IsNullOrEmpty(ContainerRole)
+            ? $"{ContainerRole}  ·  {Id}"
+            : Family + "  ·  " + Id;
 
         public string DisplayName
         {
@@ -90,7 +111,7 @@ namespace ItemTuner
         }
     }
 
-    internal class GameData
+    internal partial class GameData
     {
         public string Runtime { get; private set; }
         private readonly Dictionary<string, byte[]> modVersions = new(StringComparer.OrdinalIgnoreCase);
@@ -281,6 +302,13 @@ namespace ItemTuner
 
                         if (fam == Fields.FamilyArmor)
                             FillArmorInfo(e, props, slots, parents, categoryIds, _builtInCategoryId);
+                        if (fam == Fields.FamilyContainer)
+                            FillContainerInfo(e, prop.Name, parents, names);
+                        if (props.TryGetProperty("StimulatorBuffs", out var sbEl) && sbEl.ValueKind == JsonValueKind.String)
+                        {
+                            string sbKey = sbEl.GetString();
+                            if (!string.IsNullOrWhiteSpace(sbKey)) e.StimulatorBuffKey = sbKey;
+                        }
 
                         Items[prop.Name] = e;
                     }
@@ -471,7 +499,7 @@ namespace ItemTuner
                 }
 
                 JsonElement next;
-                if (!el.TryGetProperty(seg, out next)) return false;
+                if (el.ValueKind != JsonValueKind.Object || !el.TryGetProperty(seg, out next)) return false;
                 el = next;
 
                 if (index >= 0)
@@ -507,6 +535,8 @@ namespace ItemTuner
                     if (pn == "Ammo") return Fields.FamilyAmmo;
                     if (pn == "Armor" || pn == "ArmorPlate" || pn == "BuiltInInserts" || pn == "ArmoredEquipment")
                         return Fields.FamilyArmor;
+                    if (pn == "Meds" || pn == "MedKit" || pn == "Drugs" || pn == "Stimulator" || pn == "Medical")
+                        return Fields.FamilyMedical;
                     if (pn == "Item") break;
                 }
                 cur = p;
@@ -514,7 +544,53 @@ namespace ItemTuner
 
             if (HasProp(props, "Recoil") && HasProp(props, "Ergonomics")) return Fields.FamilyMod;
 
+            if (props.TryGetProperty("Grids", out var grids) && grids.ValueKind == JsonValueKind.Array && grids.GetArrayLength() > 0)
+                return Fields.FamilyContainer;
+
             return Fields.FamilyOther;
+        }
+
+        private static readonly Dictionary<string, string> StashFriendlyNames = new(StringComparer.Ordinal)
+        {
+            ["566abbc34bdc2d92178b4576"] = "主仓库 Lv.1（标准版 10×30）",
+            ["5811ce572459770cba1a34ea"] = "主仓库 Lv.2（遗留版 10×40）",
+            ["5811ce662459770f6f490f32"] = "主仓库 Lv.3（准备逃离版 10×50）",
+            ["5811ce772459770e9e5f9532"] = "主仓库 Lv.4（黑边版 10×68）",
+            ["6602bcf19cc643f44a04274b"] = "主仓库（未闻版 10×72）",
+            ["6401c7b213d9b818bf0e7dd7"] = "藏身处武器架 Lv.1",
+            ["64381b582bb1c5dedd0fc925"] = "藏身处武器架 Lv.2",
+            ["64381b6e44b37a080d0245b9"] = "藏身处武器架 Lv.3",
+            ["65e5957613227bb7690ce9f6"] = "藏身处装备架 Lv.1",
+            ["65e597266017f07a3204b775"] = "藏身处装备架 Lv.2",
+            ["65e5972a13227bb7690cea07"] = "藏身处装备架 Lv.3",
+            ["63dbd45917fff4dee40fe16e"] = "藏身处荣誉墙 Lv.1",
+            ["65424185a57eea37ed6562e9"] = "藏身处荣誉墙 Lv.2",
+            ["6542435ea57eea37ed6562f0"] = "藏身处荣誉墙 Lv.3",
+            ["66740c3739b9da6ce402ee65"] = "藏身处异教徒祭坛",
+        };
+
+        private static void FillContainerInfo(ItemEntry e, string id,
+            Dictionary<string, string> parents, Dictionary<string, string> names)
+        {
+            if (StashFriendlyNames.TryGetValue(id, out string friendly))
+                e.Name = friendly;
+
+            string cur = id;
+            for (int g = 0; g < 10; g++)
+            {
+                if (!parents.TryGetValue(cur, out string p) || string.IsNullOrEmpty(p)) break;
+                if (names.TryGetValue(p, out string pn) && !string.IsNullOrEmpty(pn))
+                {
+                    if (pn == "Stash") { e.ContainerRole = Fields.ContainerStash; return; }
+                    if (pn == "Backpack") { e.ContainerRole = Fields.ContainerBackpack; return; }
+                    if (pn == "Vest") { e.ContainerRole = Fields.ContainerRig; return; }
+                    if (pn == "MobContainer" || pn == "Pockets") { e.ContainerRole = Fields.ContainerSecurePocket; return; }
+                    if (pn == "SimpleContainer" || pn == "LockableContainer" || pn == "Inventory")
+                    { e.ContainerRole = Fields.ContainerCase; return; }
+                }
+                cur = p;
+            }
+            e.ContainerRole = Fields.ContainerOther;
         }
 
         private class LocaleEntry { public string Name; public string ShortName; }
@@ -1407,7 +1483,9 @@ namespace ItemTuner
                 if (!double.IsFinite(value) || Math.Abs(value) > int.MaxValue ||
                     (spec.Integer && value != Math.Truncate(value)))
                     throw new ArgumentException("数值超出范围或整数格式错误：" + spec.Display);
-                if ((key is "Width" or "Height" or "StackMaxSize" or "Cartridges[0]._max_count") && value < 1)
+                if ((key is "Width" or "Height" or "StackMaxSize" or "Cartridges[0]._max_count"
+                    || key.EndsWith("._props.cellsH", StringComparison.Ordinal)
+                    || key.EndsWith("._props.cellsV", StringComparison.Ordinal)) && value < 1)
                     throw new ArgumentException("容量或尺寸必须大于零：" + spec.Display);
             }
         }

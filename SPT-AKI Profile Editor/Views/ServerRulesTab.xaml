@@ -108,13 +108,14 @@
                                 <CheckBox x:Name="KeepFirSecureCheck" Content="阵亡时安全箱内物品保留「战局发现」带勾标记" Margin="0,4" />
                                 <CheckBox x:Name="AlwaysKeepFirCheck" Content="撤离结束始终保留带勾标记（含匆匆离场）" Margin="0,4" />
                                 <CheckBox x:Name="KeepEquipCheck" Content="阵亡不掉落装备与任务物品（软核模式）" Margin="0,4" />
+                                <CheckBox x:Name="NoRaidRestrictCheck" Content="解除战局内贵重品/货币携带数量限制 (RestrictionsInRaid)" Margin="0,4" />
                             </StackPanel>
                         </Border>
                         <Border Padding="16" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource MahApps.Brushes.Gray8}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="跳蚤市场规则 (configs/ragfair.json &amp; globals.json)" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
                                 <UniformGrid Columns="2" Margin="0,4">
-                                    <TextBlock Text="跳蚤市场解锁等级 [1~79，默认 15]" VerticalAlignment="Center" />
+                                    <TextBlock Text="跳蚤市场解锁等级 (默认 15)" VerticalAlignment="Center" />
                                     <TextBox x:Name="FleaLevelBox" Width="160" HorizontalAlignment="Left" />
                                 </UniformGrid>
                                 <CheckBox x:Name="FleaOnlyFirCheck" Content="仅允许带勾物品在跳蚤市场上架 (isOnlyFoundInRaidAllowed)" Margin="0,6,0,2" />

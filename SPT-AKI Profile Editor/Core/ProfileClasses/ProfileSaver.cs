@@ -612,7 +612,7 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
                         ["hasRewards"] = true,
                         ["rewardCollected"] = false,
                         ["items"] = new JObject { ["stash"] = stashId, ["data"] = data },
-                        ["maxStorageTime"] = Math.Max(1, mail.StorageDays) * 86400
+                        ["maxStorageTime"] = Math.Min((long)int.MaxValue, Math.Max(1L, mail.StorageDays) * 86400L)
                     });
                     dlg["new"] = ((int?)dlg["new"] ?? 0) + 1;
                     dlg["attachmentsNew"] = ((int?)dlg["attachmentsNew"] ?? 0) + 1;

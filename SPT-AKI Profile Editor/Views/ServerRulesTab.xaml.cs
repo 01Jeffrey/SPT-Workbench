@@ -57,6 +57,7 @@ namespace SPT_AKI_Profile_Editor.Views
             KeepFirSecureCheck.IsChecked = s.KeepFirSecureOnDeath;
             AlwaysKeepFirCheck.IsChecked = s.AlwaysKeepFirOnRaidEnd;
             KeepEquipCheck.IsChecked = s.KeepEquipmentOnDeath;
+            NoRaidRestrictCheck.IsChecked = s.DisableRaidItemRestrictions;
             FleaLevelBox.Text = s.FleaMinLevel.ToString(CultureInfo.InvariantCulture);
             FleaOnlyFirCheck.IsChecked = s.FleaOnlyFir;
             FleaNoBlacklistCheck.IsChecked = s.FleaDisableBsgBlacklist;
@@ -80,6 +81,7 @@ namespace SPT_AKI_Profile_Editor.Views
             s.KeepFirSecureOnDeath = KeepFirSecureCheck.IsChecked == true;
             s.AlwaysKeepFirOnRaidEnd = AlwaysKeepFirCheck.IsChecked == true;
             s.KeepEquipmentOnDeath = KeepEquipCheck.IsChecked == true;
+            s.DisableRaidItemRestrictions = NoRaidRestrictCheck.IsChecked == true;
             s.FleaMinLevel = ParseInt(FleaLevelBox.Text, "跳蚤解锁等级");
             s.FleaOnlyFir = FleaOnlyFirCheck.IsChecked == true;
             s.FleaDisableBsgBlacklist = FleaNoBlacklistCheck.IsChecked == true;

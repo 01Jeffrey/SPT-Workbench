@@ -50,7 +50,7 @@
                         <ComboBox x:Name="SenderBox" Width="210" HorizontalAlignment="Left" DisplayMemberPath="Label" />
                     </UniformGrid>
                     <UniformGrid Columns="2" Margin="0,4">
-                        <TextBlock Text="邮件保管天数 [1~365]" VerticalAlignment="Center" />
+                        <TextBlock Text="邮件保管天数" VerticalAlignment="Center" />
                         <TextBox x:Name="DaysBox" Text="7" Width="150" HorizontalAlignment="Left" />
                     </UniformGrid>
                     <CheckBox x:Name="FirCheck" Content="标记为「战局中发现」(带勾 FiR，可直接交任务)" IsChecked="True" Margin="0,8,0,6" />

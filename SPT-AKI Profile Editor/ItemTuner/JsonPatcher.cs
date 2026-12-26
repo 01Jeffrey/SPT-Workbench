@@ -122,6 +122,14 @@ namespace ItemTuner
             return false;
         }
 
+        public static bool TryFindPropsPropertyRange(string text, string itemId, string propKey, out int valStart, out int valEnd)
+        {
+            valStart = -1; valEnd = -1;
+            if (!TryFindTopLevelObject(text, itemId, out int objStart, out int objEnd)) return false;
+            if (!TryFindChildObject(text, objStart, objEnd, "_props", out int propsStart, out int propsEnd)) return false;
+            return TryFindKeyValue(text, propsStart, propsEnd, propKey, out valStart, out valEnd);
+        }
+
         // ---------- 嵌套路径（如 Cartridges[0]._max_count） ----------
 
         private static bool TryFindKeyValue(string text, int objStart, int objEnd, string key, out int valStart, out int valEnd)
@@ -372,12 +380,14 @@ namespace ItemTuner
             return (c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E';
         }
 
+        private static bool IsNestedPath(string path) => path.IndexOf('[') >= 0 || path.IndexOf('.') >= 0;
+
         public static bool TryReadField(string text, string itemId, string field, out double value)
         {
             value = 0;
             int s, len;
             bool isString;
-            bool ok = field.IndexOf('[') >= 0
+            bool ok = IsNestedPath(field)
                 ? TryGetFieldRangeByPath(text, itemId, field, out s, out len, out isString)
                 : TryGetFieldRange(text, itemId, field, out s, out len, out isString);
             if (!ok) return false;
@@ -400,7 +410,7 @@ namespace ItemTuner
             {
                 int s, len;
                 bool isString;
-                bool found = kv.Key.IndexOf('[') >= 0
+                bool found = IsNestedPath(kv.Key)
                     ? TryGetFieldRangeByPath(text, itemId, kv.Key, out s, out len, out isString)
                     : TryGetFieldRange(text, itemId, kv.Key, out s, out len, out isString);
 
@@ -500,7 +510,7 @@ namespace ItemTuner
             if (!TryFindChildObject(text, itemsStart, itemsEnd, "_props", out propsStart, out propsEnd))
                 throw new InvalidOperationException("MGMod 文件缺少 items._props");
 
-            if (field.IndexOf('[') >= 0)
+            if (IsNestedPath(field))
                 return SetPathInObjectRange(text, propsStart, propsEnd, field, value, asString);
             return SetFieldInObjectRange(text, propsStart, propsEnd, field, value, asString);
         }
@@ -688,7 +698,7 @@ namespace ItemTuner
             if (!TryFindChildObject(text, tplStart, tplEnd, "_props", out ps, out pe))
                 throw new InvalidOperationException("物品缺少 _props");
 
-            if (field.IndexOf('[') >= 0)
+            if (IsNestedPath(field))
                 return SetPathInObjectRange(text, ps, pe, field, value, asString);
             return SetFieldInObjectRange(text, ps, pe, field, value, asString);
         }
@@ -729,7 +739,7 @@ namespace ItemTuner
             int ps, pe;
             if (!TryFindChildObject(text, tplStart, tplEnd, "_props", out ps, out pe)) return false;
 
-            if (path.IndexOf('[') >= 0)
+            if (IsNestedPath(path))
             {
                 var segs = path.Split('.');
                 int curStart = ps, curEnd = pe;

@@ -132,6 +132,7 @@ namespace SPT_AKI_Profile_Editor.Core
                 s.FleaOnlyFir = (bool?)cfg["RagFair"]?["isOnlyFoundInRaidAllowed"] ?? false;
                 s.ScavCooldownSeconds = (int?)cfg["SavagePlayCooldown"] ?? 1500;
                 s.DisableSkillFatigue = ((double?)cfg["SkillFatiguePerPoint"] ?? 0.45) <= 0.0001;
+                s.DisableRaidItemRestrictions = cfg["RestrictionsInRaid"] is JArray rir && rir.Count == 0;
                 if (cfg["Stamina"] is JObject st)
                 {
                     s.StaminaCapacity = (double?)st["Capacity"] ?? 115;
@@ -159,19 +160,19 @@ namespace SPT_AKI_Profile_Editor.Core
         {
             foreach (var m in s.Maps)
             {
-                if (double.IsNaN(m.LooseMultiplier) || double.IsInfinity(m.LooseMultiplier) || m.LooseMultiplier < 0 || m.LooseMultiplier > 100)
-                    throw new ArgumentOutOfRangeException(nameof(m.LooseMultiplier), $"{m.DisplayName} 松散倍率需在 0~100 之间。");
-                if (double.IsNaN(m.StaticMultiplier) || double.IsInfinity(m.StaticMultiplier) || m.StaticMultiplier < 0 || m.StaticMultiplier > 100)
-                    throw new ArgumentOutOfRangeException(nameof(m.StaticMultiplier), $"{m.DisplayName} 容器倍率需在 0~100 之间。");
-                if (m.HasBaseJson && (m.RaidTimeMinutes < 5 || m.RaidTimeMinutes > 600))
-                    throw new ArgumentOutOfRangeException(nameof(m.RaidTimeMinutes), $"{m.DisplayName} 战局时长需在 5~600 分钟之间。");
+                if (!double.IsFinite(m.LooseMultiplier) || m.LooseMultiplier < 0)
+                    throw new ArgumentOutOfRangeException(nameof(m.LooseMultiplier), $"{m.DisplayName} 松散倍率不能小于 0。");
+                if (!double.IsFinite(m.StaticMultiplier) || m.StaticMultiplier < 0)
+                    throw new ArgumentOutOfRangeException(nameof(m.StaticMultiplier), $"{m.DisplayName} 容器倍率不能小于 0。");
+                if (m.HasBaseJson && m.RaidTimeMinutes < 1)
+                    throw new ArgumentOutOfRangeException(nameof(m.RaidTimeMinutes), $"{m.DisplayName} 战局时长必须大于 0 分钟。");
             }
-            if (s.InsuranceReturnChance < 0 || s.InsuranceReturnChance > 100)
+            if (!double.IsFinite(s.InsuranceReturnChance) || s.InsuranceReturnChance < 0 || s.InsuranceReturnChance > 100)
                 throw new ArgumentOutOfRangeException(nameof(s.InsuranceReturnChance), "保险返还概率需在 0~100 之间。");
-            if (s.FleaMinLevel < 1 || s.FleaMinLevel > 79)
-                throw new ArgumentOutOfRangeException(nameof(s.FleaMinLevel), "跳蚤市场解锁等级需在 1~79 之间。");
-            if (s.OverweightStartKg <= 0 || s.OverweightMaxKg <= s.OverweightStartKg)
-                throw new ArgumentOutOfRangeException(nameof(s.OverweightMaxKg), "最大负重必须大于起算负重且大于 0。");
+            if (s.FleaMinLevel < 0)
+                throw new ArgumentOutOfRangeException(nameof(s.FleaMinLevel), "跳蚤市场解锁等级不能小于 0。");
+            if (!double.IsFinite(s.OverweightStartKg) || !double.IsFinite(s.OverweightMaxKg) || s.OverweightStartKg <= 0 || s.OverweightMaxKg < s.OverweightStartKg)
+                throw new ArgumentOutOfRangeException(nameof(s.OverweightMaxKg), "最大负重必须不小于起算负重且大于 0。");
         }
 
         private void StageIfChanged(string rel, JObject updated, IDictionary<string, string> updates)
@@ -260,6 +261,17 @@ namespace SPT_AKI_Profile_Editor.Core
                 bool wasNoFatigue = ((double?)cfg["SkillFatiguePerPoint"] ?? 0.45) <= 0.0001;
                 if (wasNoFatigue != s.DisableSkillFatigue)
                     cfg["SkillFatiguePerPoint"] = s.DisableSkillFatigue ? 0 : 0.45;
+                if (cfg["RestrictionsInRaid"] is JArray curRir)
+                {
+                    if (s.DisableRaidItemRestrictions && curRir.Count > 0)
+                        cfg["RestrictionsInRaid"] = new JArray();
+                    else if (!s.DisableRaidItemRestrictions && curRir.Count == 0)
+                    {
+                        string baseGlobals = Path.Combine(BaselineDir, "database", "globals.json");
+                        if (File.Exists(baseGlobals) && JObject.Parse(File.ReadAllText(baseGlobals, Encoding.UTF8))["config"]?["RestrictionsInRaid"] is JArray origRir)
+                            cfg["RestrictionsInRaid"] = origRir.DeepClone();
+                    }
+                }
                 if (cfg["Stamina"] is JObject st)
                 {
                     st["Capacity"] = s.StaminaCapacity;

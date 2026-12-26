@@ -25,11 +25,14 @@ namespace ItemTuner
         internal bool IsWriting { get; private set; }
         private string _requested;
 
+        private static readonly string[] ArmorRoles = ["护甲：全部", Fields.RoleCarrier, Fields.RoleLiner, Fields.RolePlate, Fields.RoleMisc];
+        private static readonly string[] ContainerRoles = ["容器：全部", Fields.ContainerStash, Fields.ContainerBackpack, Fields.ContainerCase, Fields.ContainerRig, Fields.ContainerSecurePocket, Fields.ContainerOther];
+
         public TunerPanel()
         {
             InitializeComponent();
-            FamilyBox.ItemsSource = new[] { "全部分类", Fields.FamilyMod, Fields.FamilyWeapon, Fields.FamilyAmmo, Fields.FamilyArmor, Fields.FamilyOther };
-            RoleBox.ItemsSource = new[] { "护甲：全部", Fields.RoleCarrier, Fields.RoleLiner, Fields.RolePlate, Fields.RoleMisc };
+            FamilyBox.ItemsSource = new[] { "全部分类", Fields.FamilyContainer, Fields.FamilyMedical, Fields.FamilyWeapon, Fields.FamilyAmmo, Fields.FamilyArmor, Fields.FamilyMod, Fields.FamilyOther };
+            RoleBox.ItemsSource = ArmorRoles;
             FamilyBox.SelectedIndex = RoleBox.SelectedIndex = 0;
             RoleBox.IsEnabled = false;
             _suppressEvents = false;
@@ -166,7 +169,13 @@ namespace ItemTuner
             if (FamilyBox.SelectedIndex > 0)
                 src = src.Where(x => x.Family == (string)FamilyBox.SelectedItem);
             if (RoleBox.IsEnabled && RoleBox.SelectedIndex > 0)
-                src = src.Where(x => x.ArmorRole == (string)RoleBox.SelectedItem);
+            {
+                string role = (string)RoleBox.SelectedItem;
+                string fam = FamilyBox.SelectedItem as string;
+                src = fam == Fields.FamilyContainer
+                    ? src.Where(x => x.ContainerRole == role)
+                    : src.Where(x => x.ArmorRole == role);
+            }
             if (q.Length != 0)
                 src = src.Where(x => x.DisplayName.Contains(q, StringComparison.CurrentCultureIgnoreCase) ||
                     x.TemplateName?.Contains(q, StringComparison.OrdinalIgnoreCase) == true ||
@@ -222,8 +231,23 @@ namespace ItemTuner
             if (_suppressEvents) return;
             string fam = FamilyBox.SelectedItem as string;
             _suppressEvents = true;
-            RoleBox.IsEnabled = (fam == Fields.FamilyArmor);
-            if (!RoleBox.IsEnabled) RoleBox.SelectedIndex = 0;
+            if (fam == Fields.FamilyArmor)
+            {
+                RoleBox.ItemsSource = ArmorRoles;
+                RoleBox.ToolTip = "护甲子类";
+                RoleBox.IsEnabled = true;
+            }
+            else if (fam == Fields.FamilyContainer)
+            {
+                RoleBox.ItemsSource = ContainerRoles;
+                RoleBox.ToolTip = "容器子类";
+                RoleBox.IsEnabled = true;
+            }
+            else
+            {
+                RoleBox.IsEnabled = false;
+            }
+            RoleBox.SelectedIndex = 0;
             _suppressEvents = false;
             RefreshList();
         }
@@ -314,6 +338,19 @@ namespace ItemTuner
                 DetailPanel.Children.Add(new TextBlock { Text = "", Margin = new Thickness(0, 0, 0, 6) });
             }
 
+            if (e.HasGrids)
+            {
+                string role = string.IsNullOrEmpty(e.ContainerRole) ? e.Family : e.ContainerRole;
+                DetailPanel.Children.Add(new TextBlock
+                {
+                    Text = $"容器类型：{role}  ·  当前内部总空间：{e.TotalGridCells} 格（扩充安全；若需缩小请先在游戏内腾空超出物品）",
+                    Foreground = Brushes.SteelBlue,
+                    FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 0, 0, 10)
+                });
+            }
+
 
             var baseline = _game.BaselineOf(e.Id);
 
@@ -377,6 +414,8 @@ namespace ItemTuner
             }
 
             DetailPanel.Children.Add(grid);
+            RenderContainerFilters(e);
+            RenderStimulatorBuffs(e);
             RenderSlots(e);
 
             DetailPanel.Children.Add(new TextBlock

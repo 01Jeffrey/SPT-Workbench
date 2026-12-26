@@ -218,19 +218,21 @@ internal static class Program
         snap.InsuranceReturnChance = 100;
         snap.InsuranceReturnTimeSeconds = 10;
         snap.FleaMinLevel = 1;
+        snap.DisableRaidItemRestrictions = true;
         int changed = rules.Apply(snap, false);
         Require(changed >= 3, $"Expected >=3 rule files updated, got {changed}.");
         var checkGame = new GameData();
         Require(checkGame.Load(runtime, out string err) && checkGame.CheckChecksum(out err), err);
         var reloadedSnap = rules.Load(runtime);
         Require(Math.Abs(reloadedSnap.Maps.First(m => m.MapKey == "bigmap").LooseMultiplier - 3.5) < 0.001, "Loot multiplier lost.");
-        Require(reloadedSnap.FleaMinLevel == 1 && reloadedSnap.InsuranceReturnTimeSeconds == 10, "Rule edits lost.");
+        Require(reloadedSnap.FleaMinLevel == 1 && reloadedSnap.InsuranceReturnTimeSeconds == 10 && reloadedSnap.DisableRaidItemRestrictions, "Rule edits lost.");
         int restored = rules.RestoreBaseline();
         Require(restored == changed, $"Restored count mismatch: {restored} vs {changed}.");
         Require(origLoc.SequenceEqual(File.ReadAllBytes(locPath)) && origIns.SequenceEqual(File.ReadAllBytes(insPath)),
             "Baseline restore bytes mismatch.");
         Require(checkGame.CheckChecksum(out err), err);
-        Console.WriteLine($"ServerRulesService apply ({changed} files), checks.dat and byte-exact restore passed.");
+        Console.WriteLine($"ServerRulesService apply ({changed} files), RestrictionsInRaid, checks.dat and byte-exact restore passed.");
+        CheckV520Features(runtime, ammoId);
 
         // 4. Pending mail send & auto-stack splitting
         int stackMax = Math.Max(1, AppData.ServerDatabase.ItemsDB[ammoId].Properties.StackMaxSize);
@@ -256,6 +258,65 @@ internal static class Program
         AppData.Profile.Load(profileFile);
         Require(AppData.Profile.PendingMails.Count == 0, "PendingMails not cleared after reload.");
         Console.WriteLine("Mail item sending, auto-stack split and FiR tag passed.");
+    }
+
+    static void CheckV520Features(string runtime, string sampleItemId)
+    {
+        var g = new GameData();
+        Require(g.Load(runtime, out string err) && g.ChecksumValid, err);
+        byte[] origItems = File.ReadAllBytes(g.ItemsPath);
+        byte[] origChecks = File.ReadAllBytes(g.ChecksPath);
+        string globalsPath = Path.Combine(runtime, "SPT_Data", "database", "globals.json");
+        byte[] origGlobals = File.ReadAllBytes(globalsPath);
+
+        // 1. Stash & Gamma container internal grid resize + custom container filters
+        const string eodStash = "5811ce772459770e9e5f9532";
+        const string gammaId = "5857a8bc2459772bad15db29";
+        Require(g.Items.TryGetValue(eodStash, out var stash) && stash.Family == Fields.FamilyContainer && stash.ContainerRole == Fields.ContainerStash, "EOD Stash missing.");
+        Require(g.Items.TryGetValue(gammaId, out var gamma) && gamma.Family == Fields.FamilyContainer && gamma.HasGrids, "Gamma container missing.");
+        double oldStashV = stash.Values["Grids[0]._props.cellsV"];
+        double oldGammaH = gamma.Values["Grids[0]._props.cellsH"];
+        g.ApplyToFile(eodStash, new Dictionary<string, double> { ["Grids[0]._props.cellsV"] = oldStashV + 20 }, out err);
+        Require(err == null && g.CheckChecksum(out err), err);
+        g.ApplyToFile(gammaId, new Dictionary<string, double> { ["Grids[0]._props.cellsH"] = oldGammaH + 2 }, out err);
+        Require(err == null && g.CheckChecksum(out err), err);
+
+        var stBefore = g.GetContainerFilterStatus(gammaId);
+        Require(stBefore != null && !stBefore.IsUnrestricted, "Gamma should have filter restrictions by default.");
+        Require(g.AllowItemInContainer(gammaId, sampleItemId, out err), err);
+        Require(g.ClearContainerFilters(gammaId, out err) && g.GetContainerFilterStatus(gammaId).IsUnrestricted, err ?? "Clear filter failed.");
+        Require(g.RestoreContainerFilters(gammaId, out err) && !g.GetContainerFilterStatus(gammaId).IsUnrestricted, err ?? "Restore filter failed.");
+        var gCheck = new GameData();
+        Require(gCheck.Load(runtime, out err) && gCheck.Items[gammaId].Values["Grids[0]._props.cellsH"] == oldGammaH + 2, "Restore filter overwrote resized grid.");
+        g.RestoreItem(eodStash, out err); Require(err == null, err);
+        g.RestoreItem(gammaId, out err); Require(err == null, err);
+
+        // 2. Medical item nested fields + green stimulator (BuffseTGchange)
+        const string salewaId = "544fb45d4bdc2dee738b4568";
+        const string greenStimId = "5c0e534186f7747fa1419867";
+        Require(g.Items.TryGetValue(salewaId, out var salewa) && salewa.Family == Fields.FamilyMedical && salewa.Values.ContainsKey("effects_damage.HeavyBleeding.cost"), "Salewa medical fields missing.");
+        g.ApplyToFile(salewaId, new Dictionary<string, double> { ["effects_damage.HeavyBleeding.cost"] = 0 }, out err);
+        Require(err == null && g.CheckChecksum(out err), err);
+        g.RestoreItem(salewaId, out err); Require(err == null, err);
+
+        Require(g.Items.TryGetValue(greenStimId, out var etg) && etg.Family == Fields.FamilyMedical && etg.StimulatorBuffKey == "BuffseTGchange", "Green stimulator BuffKey missing.");
+        var buffs = g.LoadStimulatorBuffs("BuffseTGchange", out _);
+        Require(buffs != null && buffs.Any(b => b.BuffType == "HealthRate"), "Green stimulator HealthRate buff missing.");
+        var heal = buffs.First(b => b.BuffType == "HealthRate");
+        double origHealVal = heal.Value, origHealDur = heal.Duration;
+        heal.Value = 25; heal.Duration = 300;
+        Require(g.ApplyStimulatorBuffs("BuffseTGchange", buffs, out err), err);
+        var buffsReloaded = g.LoadStimulatorBuffs("BuffseTGchange", out bool hasStimBase);
+        Require(hasStimBase && buffsReloaded.First(b => b.BuffType == "HealthRate").Value == 25 && buffsReloaded.First(b => b.BuffType == "HealthRate").Duration == 300, "Stimulator buff edit lost.");
+        Require(g.RestoreStimulatorBuffs("BuffseTGchange", out err), err);
+        var buffsRestored = g.LoadStimulatorBuffs("BuffseTGchange", out _);
+        Require(buffsRestored.First(b => b.BuffType == "HealthRate").Value == origHealVal && buffsRestored.First(b => b.BuffType == "HealthRate").Duration == origHealDur, "Stimulator restore mismatch.");
+
+        // Restore exact initial fixture bytes before UI tests
+        File.WriteAllBytes(g.ItemsPath, origItems);
+        File.WriteAllBytes(globalsPath, origGlobals);
+        File.WriteAllBytes(g.ChecksPath, origChecks);
+        Console.WriteLine("v5.2.0 Stash/Container resize, custom filters, medical items and green stimulator Buffs passed.");
     }
 
     private sealed class RepeatingIssue(Action callback) : SPT_AKI_Profile_Editor.Core.Issues.ProfileIssue("test")

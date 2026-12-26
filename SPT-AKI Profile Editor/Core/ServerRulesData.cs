@@ -63,5 +63,6 @@ namespace SPT_AKI_Profile_Editor.Core
         public double OverweightStartKg { get; set; } = 26;
         public double OverweightMaxKg { get; set; } = 77;
         public bool DisableSkillFatigue { get; set; }
+        public bool DisableRaidItemRestrictions { get; set; }
     }
 }

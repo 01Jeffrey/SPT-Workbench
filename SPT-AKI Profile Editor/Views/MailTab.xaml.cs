@@ -104,15 +104,15 @@ namespace SPT_AKI_Profile_Editor.Views
                 MailStatusText.Text = "发送数量必须是大于 0 的整数。";
                 return;
             }
-            int stacks = (count + item.MaxStack - 1) / item.MaxStack;
-            if (stacks > 200)
+            int stacks = (int)(((long)count + item.MaxStack - 1) / item.MaxStack);
+            if (stacks > 5000)
             {
-                MailStatusText.Text = $"单封邮件最多拆分为 200 堆（当前需 {stacks} 堆，请减少数量）。";
+                MailStatusText.Text = $"单封邮件最多拆分为 5000 堆（当前需 {stacks} 堆，建议先改大该物品最大堆叠数或分批发送）。";
                 return;
             }
-            if (!int.TryParse(DaysBox.Text?.Trim(), out int days) || days < 1 || days > 365)
+            if (!int.TryParse(DaysBox.Text?.Trim(), out int days) || days < 1)
             {
-                MailStatusText.Text = "保管天数需在 1~365 之间。";
+                MailStatusText.Text = "保管天数必须是大于 0 的整数。";
                 return;
             }
             var senderOpt = SenderBox.SelectedItem as MailSenderOption ?? Senders[0];
