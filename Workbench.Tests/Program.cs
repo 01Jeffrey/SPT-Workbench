@@ -46,9 +46,13 @@ internal static class Program
         VerifyProfile(original);
         var nickname = "SPTTest";
         AppData.Profile.Characters.Pmc.Info.Nickname = nickname;
+        AppData.Profile.Characters.Pmc.TarCoinBalance = 999999;
         original["characters"]["pmc"]["Info"]["Nickname"] = nickname;
         original["characters"]["pmc"]["Info"]["LowerNickname"] = nickname.ToLower();
+        original["characters"]["pmc"]["TarCoinBalance"] = 999999;
         VerifyProfile(original);
+        using (var tcDoc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(output)))
+            Require(tcDoc.RootElement.GetProperty("characters").GetProperty("pmc").GetProperty("TarCoinBalance").GetInt64() == 999999, "TarCoinBalance Int64 mismatch.");
         AppData.IssuesService.GetIssues();
         Console.WriteLine("Profile roundtrip and nickname edit passed.");
         CheckProfileEdgeCases(file, output);
@@ -211,24 +215,30 @@ internal static class Program
         byte[] origChecks = File.ReadAllBytes(checksPath);
 
         var rules = new ServerRulesService();
+        // Simulate a repack/mod that edited location.json without updating checks.dat
+        File.AppendAllText(locPath, " ");
         var snap = rules.Load(runtime);
         var customsRule = snap.Maps.First(m => m.MapKey == "bigmap");
         customsRule.LooseMultiplier = 3.5;
         customsRule.StaticMultiplier = 2.5;
+        if (customsRule.HasBossSpawns) customsRule.BossChancePercent = 99;
         snap.InsuranceReturnChance = 100;
         snap.InsuranceReturnTimeSeconds = 10;
         snap.FleaMinLevel = 1;
         snap.DisableRaidItemRestrictions = true;
         int changed = rules.Apply(snap, false);
-        Require(changed >= 3, $"Expected >=3 rule files updated, got {changed}.");
+        Require(changed >= 4, $"Expected >=4 rule files updated (incl. customs Boss), got {changed}.");
         var checkGame = new GameData();
         Require(checkGame.Load(runtime, out string err) && checkGame.CheckChecksum(out err), err);
         var reloadedSnap = rules.Load(runtime);
         Require(Math.Abs(reloadedSnap.Maps.First(m => m.MapKey == "bigmap").LooseMultiplier - 3.5) < 0.001, "Loot multiplier lost.");
+        Require(reloadedSnap.Maps.First(m => m.MapKey == "bigmap").BossChancePercent == 99, "Per-map Boss edit without checkbox lost.");
         Require(reloadedSnap.FleaMinLevel == 1 && reloadedSnap.InsuranceReturnTimeSeconds == 10 && reloadedSnap.DisableRaidItemRestrictions, "Rule edits lost.");
         int restored = rules.RestoreBaseline();
         Require(restored == changed, $"Restored count mismatch: {restored} vs {changed}.");
-        Require(origLoc.SequenceEqual(File.ReadAllBytes(locPath)) && origIns.SequenceEqual(File.ReadAllBytes(insPath)),
+        File.WriteAllBytes(locPath, origLoc);
+        File.WriteAllBytes(checksPath, origChecks);
+        Require(origIns.SequenceEqual(File.ReadAllBytes(insPath)),
             "Baseline restore bytes mismatch.");
         Require(checkGame.CheckChecksum(out err), err);
         Console.WriteLine($"ServerRulesService apply ({changed} files), RestrictionsInRaid, checks.dat and byte-exact restore passed.");

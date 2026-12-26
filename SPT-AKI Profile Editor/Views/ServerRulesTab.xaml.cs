@@ -17,16 +17,25 @@ namespace SPT_AKI_Profile_Editor.Views
             InitializeComponent();
         }
 
-        private void ServerRulesTab_Loaded(object sender, RoutedEventArgs e)
+        private void ServerRulesTab_Loaded(object sender, RoutedEventArgs e) => EnsureLoaded();
+
+        private void ServerRulesTab_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (IsVisible) EnsureLoaded();
+        }
+
+        private void EnsureLoaded()
         {
             try
             {
                 string current = ServerInstallation.Current();
-                if (!string.Equals(loadedRuntime, current, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(loadedRuntime, current, StringComparison.OrdinalIgnoreCase) || snapshot == null)
                     ReloadInternal(current);
             }
             catch (Exception ex)
             {
+                loadedRuntime = null;
+                snapshot = null;
                 StatusText.Text = ex.Message;
                 ApplyButton.IsEnabled = false;
                 RestoreButton.IsEnabled = false;
@@ -146,16 +155,26 @@ namespace SPT_AKI_Profile_Editor.Views
 
         private void Apply_Click(object sender, RoutedEventArgs e)
         {
-            if (snapshot == null) return;
+            if (snapshot == null)
+            {
+                EnsureLoaded();
+                if (snapshot == null) return;
+            }
             try
             {
+                MapsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
                 MapsGrid.CommitEdit(DataGridEditingUnit.Row, true);
                 ReadControlsToSnapshot(snapshot);
                 int count = service.Apply(snapshot, ApplyBossCheck.IsChecked == true);
-                RestoreButton.IsEnabled = service.HasBaseline;
-                StatusText.Text = count > 0
-                    ? $"写入成功！已更新 {count} 个服务端配置文件并同步 checks.dat，重启 SPT 服务端后生效。"
-                    : "未检测到配置变化，未写入文件。";
+                if (count > 0)
+                {
+                    ReloadInternal(loadedRuntime);
+                    StatusText.Text = $"写入成功！已更新 {count} 个服务端配置文件并同步 checks.dat，重启 SPT 服务端后生效。";
+                }
+                else
+                {
+                    StatusText.Text = "未检测到配置变化，未写入文件。";
+                }
             }
             catch (Exception ex) { StatusText.Text = "写入失败：" + ex.Message; }
         }

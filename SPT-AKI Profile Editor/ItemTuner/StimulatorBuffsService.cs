@@ -129,11 +129,19 @@ namespace ItemTuner
             {
                 ServerInstallation.EnsureStopped(Runtime);
                 byte[] origGlobals = File.ReadAllBytes(GlobalsPath);
-                byte[] origChecks = File.ReadAllBytes(ChecksPath);
-                var records = JArray.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(Encoding.UTF8.GetString(origChecks).Trim())));
-                var rec = records.OfType<JObject>().FirstOrDefault(x => string.Equals((string)x["Path"], "database/globals.json", StringComparison.OrdinalIgnoreCase));
-                if (rec != null && !string.Equals((string)rec["Hash"], Convert.ToHexString(XxHash3.Hash(origGlobals)), StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("globals.json 与 checks.dat 校验不一致，已取消写入。");
+                byte[] origChecks = null;
+                JArray records = null;
+                JObject rec = null;
+                if (File.Exists(ChecksPath))
+                {
+                    try
+                    {
+                        origChecks = File.ReadAllBytes(ChecksPath);
+                        records = JArray.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(Encoding.UTF8.GetString(origChecks).Trim())));
+                        rec = records.OfType<JObject>().FirstOrDefault(x => string.Equals((string)x["Path"], "database/globals.json", StringComparison.OrdinalIgnoreCase));
+                    }
+                    catch { origChecks = null; records = null; rec = null; }
+                }
 
                 var root = JObject.Parse(Encoding.UTF8.GetString(origGlobals));
                 if (root["config"]?["Health"]?["Effects"]?["Stimulator"]?["Buffs"]?[buffKey] is not JArray arr)
@@ -148,23 +156,27 @@ namespace ItemTuner
 
                 string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fffffff", CultureInfo.InvariantCulture);
                 File.WriteAllBytes(Path.Combine(BackupDir, "globals-" + stamp + ".json"), origGlobals);
-                File.WriteAllBytes(Path.Combine(BackupDir, "checks-" + stamp + ".dat"), origChecks);
+                if (origChecks != null)
+                    File.WriteAllBytes(Path.Combine(BackupDir, "checks-" + stamp + ".dat"), origChecks);
 
                 mutate(arr);
                 byte[] nextBytes = Encoding.UTF8.GetBytes(root.ToString(Formatting.Indented) + "\n");
                 if (rec != null) rec["Hash"] = Convert.ToHexString(XxHash3.Hash(nextBytes));
-                string nextChecks = Convert.ToBase64String(Encoding.UTF8.GetBytes(records.ToString(Formatting.None)));
 
                 try
                 {
                     FileCommit.Write(GlobalsPath, nextBytes);
-                    FileCommit.Write(ChecksPath, nextChecks);
+                    if (records != null)
+                    {
+                        string nextChecks = Convert.ToBase64String(Encoding.UTF8.GetBytes(records.ToString(Formatting.None)));
+                        FileCommit.Write(ChecksPath, nextChecks);
+                    }
                     return true;
                 }
                 catch
                 {
                     try { FileCommit.Write(GlobalsPath, origGlobals); } catch { }
-                    try { FileCommit.Write(ChecksPath, origChecks); } catch { }
+                    if (origChecks != null) try { FileCommit.Write(ChecksPath, origChecks); } catch { }
                     throw;
                 }
             }

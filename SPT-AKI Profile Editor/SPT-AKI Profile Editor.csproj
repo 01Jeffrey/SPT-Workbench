@@ -6,8 +6,8 @@
     <RootNamespace>SPT_AKI_Profile_Editor</RootNamespace>
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
-    <Version>5.2.1</Version>
-    <FileVersion>5.2.1.0</FileVersion>
+    <Version>5.2.2</Version>
+    <FileVersion>5.2.2.0</FileVersion>
     <AssemblyName>SPT-Workbench</AssemblyName>
     <ApplicationIcon>Resources\killa_ico_k3r_icon.ico</ApplicationIcon>
     <PackageId>SPT-Workbench</PackageId>

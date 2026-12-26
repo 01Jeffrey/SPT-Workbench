@@ -28,6 +28,7 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
         private CharacterInventory inventory;
         private UnlockedInfo unlockedInfo;
         private CharacterBonus[] bonuses;
+        private long tarCoinBalance;
 
         [JsonIgnore]
         public bool IsScav => Info?.Side == "Savage";
@@ -40,6 +41,18 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
             {
                 aid = value;
                 OnPropertyChanged(nameof(Aid));
+            }
+        }
+
+        [JsonProperty("TarCoinBalance")]
+        [JsonConverter(typeof(FlexibleInt64Converter))]
+        public long TarCoinBalance
+        {
+            get => tarCoinBalance;
+            set
+            {
+                tarCoinBalance = value < 0 ? 0 : value;
+                OnPropertyChanged(nameof(TarCoinBalance));
             }
         }
 

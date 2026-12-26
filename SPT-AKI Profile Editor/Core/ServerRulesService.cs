@@ -79,6 +79,7 @@ namespace SPT_AKI_Profile_Editor.Core
                     DisplayName = name,
                     HasBaseJson = mapBase != null,
                     HasBossSpawns = bosses != null && bosses.Count > 0,
+                    InitialBossChancePercent = avgBoss,
                     LooseMultiplier = (double?)loose?[key] ?? 1,
                     StaticMultiplier = (double?)stat?[key] ?? 1,
                     RaidTimeMinutes = (int?)mapBase?["EscapeTimeLimit"] ?? 35,
@@ -90,7 +91,11 @@ namespace SPT_AKI_Profile_Editor.Core
             if (ins != null)
             {
                 var chances = (ins["returnChancePercent"] as JObject)?.Properties().Select(p => (double)p.Value).ToList();
-                if (chances is { Count: > 0 }) s.InsuranceReturnChance = Math.Round(chances.Average(), 1);
+                if (chances is { Count: > 0 })
+                {
+                    s.InsuranceReturnChance = Math.Round(chances.Average(), 1);
+                    s.OriginalInsuranceReturnChance = s.InsuranceReturnChance;
+                }
                 s.InsuranceReturnTimeSeconds = (int?)ins["returnTimeOverrideSeconds"] ?? 0;
                 s.InsuranceStorageTimeSeconds = (int?)ins["storageTimeOverrideSeconds"] ?? 0;
                 s.SimulateItemsBeingTaken = (bool?)ins["simulateItemsBeingTaken"] ?? true;
@@ -200,7 +205,7 @@ namespace SPT_AKI_Profile_Editor.Core
             var ins = ReadJson("configs/insurance.json");
             if (ins != null)
             {
-                if (ins["returnChancePercent"] is JObject rc)
+                if (Math.Abs(s.InsuranceReturnChance - s.OriginalInsuranceReturnChance) > 0.01 && ins["returnChancePercent"] is JObject rc)
                     foreach (var p in rc.Properties()) p.Value = s.InsuranceReturnChance;
                 ins["returnTimeOverrideSeconds"] = s.InsuranceReturnTimeSeconds;
                 ins["storageTimeOverrideSeconds"] = s.InsuranceStorageTimeSeconds;
@@ -305,7 +310,9 @@ namespace SPT_AKI_Profile_Editor.Core
                 var mapBase = ReadJson(rel);
                 if (mapBase == null) continue;
                 mapBase["EscapeTimeLimit"] = m.RaidTimeMinutes;
-                if (applyBoss && m.HasBossSpawns && m.BossChancePercent >= 0 && mapBase["BossLocationSpawn"] is JArray bosses)
+                bool writeBoss = m.HasBossSpawns && m.BossChancePercent >= 0
+                    && (applyBoss || m.BossChancePercent != m.InitialBossChancePercent);
+                if (writeBoss && mapBase["BossLocationSpawn"] is JArray bosses)
                 {
                     int clamped = Math.Clamp(m.BossChancePercent, 0, 100);
                     foreach (var b in bosses.OfType<JObject>())
@@ -319,22 +326,29 @@ namespace SPT_AKI_Profile_Editor.Core
         {
             if (updates.Count == 0) return 0;
             string checksPath = DataPath("checks.dat");
-            if (!File.Exists(checksPath))
-                throw new FileNotFoundException("未找到 SPT_Data/checks.dat，已取消写入。");
+            JArray records = null;
+            byte[] originalChecks = null;
+            if (File.Exists(checksPath))
+            {
+                try
+                {
+                    originalChecks = File.ReadAllBytes(checksPath);
+                    records = ParseChecks(checksPath);
+                }
+                catch { records = null; originalChecks = null; }
+            }
 
-            var records = ParseChecks(checksPath);
             var originals = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-            byte[] originalChecks = File.ReadAllBytes(checksPath);
             string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fffffff", CultureInfo.InvariantCulture);
             string snapDir = Path.Combine(BackupDir, stamp);
             Directory.CreateDirectory(snapDir);
-            File.WriteAllBytes(Path.Combine(snapDir, "checks.dat"), originalChecks);
+            if (originalChecks != null)
+                File.WriteAllBytes(Path.Combine(snapDir, "checks.dat"), originalChecks);
 
             foreach (var rel in updates.Keys)
             {
                 string full = DataPath(rel);
                 byte[] orig = File.ReadAllBytes(full);
-                VerifySingleChecksum(records, rel, orig);
                 originals[rel] = orig;
 
                 string baseFile = Path.Combine(BaselineDir, rel.Replace('/', Path.DirectorySeparatorChar));
@@ -356,10 +370,13 @@ namespace SPT_AKI_Profile_Editor.Core
                     byte[] bytes = Encoding.UTF8.GetBytes(text);
                     FileCommit.Write(DataPath(rel), bytes);
                     written.Add(rel);
-                    UpdateCheckRecord(records, rel, bytes);
+                    if (records != null) UpdateCheckRecord(records, rel, bytes);
                 }
-                string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(records.ToString(Formatting.None)));
-                FileCommit.Write(checksPath, encoded);
+                if (records != null)
+                {
+                    string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(records.ToString(Formatting.None)));
+                    FileCommit.Write(checksPath, encoded);
+                }
                 return updates.Count;
             }
             catch (Exception ex)
@@ -418,7 +435,8 @@ namespace SPT_AKI_Profile_Editor.Core
             {
                 try { FileCommit.Write(DataPath(rel), originals[rel]); } catch { }
             }
-            try { FileCommit.Write(checksPath, originalChecks); } catch { }
+            if (originalChecks != null)
+                try { FileCommit.Write(checksPath, originalChecks); } catch { }
         }
     }
 }

@@ -15,6 +15,7 @@ namespace SPT_AKI_Profile_Editor.Core
         public string DisplayName { get; init; }
         public bool HasBaseJson { get; init; }
         public bool HasBossSpawns { get; init; }
+        public int InitialBossChancePercent { get; init; } = -1;
 
         public double LooseMultiplier
         {
@@ -44,6 +45,7 @@ namespace SPT_AKI_Profile_Editor.Core
     public sealed class ServerRulesSnapshot
     {
         public ObservableCollection<MapLootRule> Maps { get; } = [];
+        public double OriginalInsuranceReturnChance { get; set; } = 85;
         public double InsuranceReturnChance { get; set; } = 85;
         public int InsuranceReturnTimeSeconds { get; set; }
         public int InsuranceStorageTimeSeconds { get; set; }

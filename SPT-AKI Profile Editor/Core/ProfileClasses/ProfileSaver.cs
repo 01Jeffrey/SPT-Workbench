@@ -268,6 +268,8 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
                 {
                     infoToken["LowerNickname"] = profileCharacter.Info.Nickname.ToLower();
                     infoToken["Side"] = profileCharacter.Info.Side;
+                    if (character["TarCoinBalance"] != null || profileCharacter.TarCoinBalance != 0)
+                        character["TarCoinBalance"] = profileCharacter.TarCoinBalance;
                 }
             }
             catch (Exception ex) { exceptions.Add(new(entry, ex)); }

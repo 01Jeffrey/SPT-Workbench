@@ -78,6 +78,11 @@
                         <ComboBox DisplayMemberPath="Value" SelectedValuePath="Key" ItemsSource="{Binding ServerDatabase.Pockets}"
                                   SelectedValue="{Binding ElementName=Control, Path=Character.Inventory.Pockets}" />
                     </DockPanel>
+                    <DockPanel Style="{StaticResource PmcOnly}">
+                        <TextBlock Text="TC 币" Style="{StaticResource Caption}" />
+                        <extended:NumericUpDownExt Interval="100" Minimum="0" NumericInputMode="Numbers" TextAlignment="Left"
+                            StringFormat="N0" Value="{Binding ElementName=Control, Path=Character.TarCoinBalance, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
                     <DockPanel Style="{StaticResource PmcOnly}" Opacity=".72">
                         <TextBlock Text="版本" Style="{StaticResource Caption}" />
                         <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ElementName=Control, Path=Character.Info.GameVersion}" />
