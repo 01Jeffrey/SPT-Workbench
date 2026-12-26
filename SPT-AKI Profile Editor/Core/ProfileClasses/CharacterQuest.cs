@@ -3,16 +3,34 @@ using SPT_AKI_Profile_Editor.Core.Enums;
 using SPT_AKI_Profile_Editor.Core.HelperClasses;
 using SPT_AKI_Profile_Editor.Core.ServerClasses;
 using SPT_AKI_Profile_Editor.Helpers;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
 {
+    public sealed class FlexibleInt64Converter : JsonConverter<long>
+    {
+        public override long ReadJson(JsonReader reader, Type objectType, long existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            if (reader.TokenType == JsonToken.Null) return 0;
+            if (reader.TokenType == JsonToken.Integer) return Convert.ToInt64(reader.Value, CultureInfo.InvariantCulture);
+            if (reader.TokenType == JsonToken.Float) return (long)Math.Round(Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture));
+            if (reader.TokenType == JsonToken.String && double.TryParse(reader.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double d))
+                return (long)Math.Round(d);
+            return 0;
+        }
+
+        public override void WriteJson(JsonWriter writer, long value, JsonSerializer serializer)
+            => writer.WriteValue(value);
+    }
+
     public class CharacterQuest : BindableEntity
     {
         private QuestType type;
         private string qid;
-        private double startTime;
+        private long startTime;
         private QuestStatus status;
 
         [JsonProperty("qid")]
@@ -27,7 +45,8 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
         }
 
         [JsonProperty("startTime")]
-        public double StartTime
+        [JsonConverter(typeof(FlexibleInt64Converter))]
+        public long StartTime
         {
             get => startTime;
             set

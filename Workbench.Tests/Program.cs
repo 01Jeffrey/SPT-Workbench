@@ -258,6 +258,61 @@ internal static class Program
         AppData.Profile.Load(profileFile);
         Require(AppData.Profile.PendingMails.Count == 0, "PendingMails not cleared after reload.");
         Console.WriteLine("Mail item sending, auto-stack split and FiR tag passed.");
+        CheckQuestStartTimeFix(profileFile, output);
+    }
+
+    static void CheckQuestStartTimeFix(string profileFile, string output)
+    {
+        string origText = File.ReadAllText(profileFile);
+        try
+        {
+            // Simulate a corrupted profile saved by older versions (float startTime like 1775848898.0)
+            var broken = JObject.Parse(origText);
+            var quests = (JArray)broken["characters"]["pmc"]["Quests"];
+            Require(quests.Count >= 2, "Sample profile needs >=2 quests.");
+            quests[0]["startTime"] = 1775848898.0;
+            quests[1]["startTime"] = 1775848899.0;
+            File.WriteAllText(profileFile, broken.ToString(Newtonsoft.Json.Formatting.Indented));
+
+            AppData.Profile.Load(profileFile);
+            // Edit quest 0 status (rewrite path), leave quest 1 untouched (auto-heal path), and append a new quest (AddAfterSelf path)
+            var q0 = AppData.Profile.Characters.Pmc.Quests[0];
+            q0.Status = q0.Status == SPT_AKI_Profile_Editor.Core.Enums.QuestStatus.Success
+                ? SPT_AKI_Profile_Editor.Core.Enums.QuestStatus.Started
+                : SPT_AKI_Profile_Editor.Core.Enums.QuestStatus.Success;
+            AppData.Profile.Characters.Pmc.Quests =
+            [
+                .. AppData.Profile.Characters.Pmc.Quests,
+                new SPT_AKI_Profile_Editor.Core.ProfileClasses.CharacterQuest
+                {
+                    Qid = "abcdef0123456789abcdef01",
+                    StartTime = 1775849000,
+                    Status = SPT_AKI_Profile_Editor.Core.Enums.QuestStatus.Started,
+                    StatusTimers = new Dictionary<SPT_AKI_Profile_Editor.Core.Enums.QuestStatus, double> { [SPT_AKI_Profile_Editor.Core.Enums.QuestStatus.Started] = 1775849000 }
+                }
+            ];
+
+            Require(AppData.Profile.Save(profileFile, output).Count == 0, "Quest startTime fix save failed.");
+            using var stjDoc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(output));
+            var stjQuests = stjDoc.RootElement.GetProperty("characters").GetProperty("pmc").GetProperty("Quests");
+            int checkedCount = 0;
+            foreach (var q in stjQuests.EnumerateArray())
+            {
+                if (q.TryGetProperty("startTime", out var st))
+                {
+                    Require(st.TryGetInt64(out _), "Strict System.Text.Json Int64 failed on startTime: " + st.GetRawText());
+                    Require(!st.GetRawText().Contains('.'), "startTime still contains decimal point: " + st.GetRawText());
+                    checkedCount++;
+                }
+            }
+            Require(checkedCount >= 3, "Expected >=3 checked quest startTimes.");
+            Console.WriteLine($"Quest startTime Int64 fix and broken-profile auto-heal passed ({checkedCount} quests verified with System.Text.Json).");
+        }
+        finally
+        {
+            File.WriteAllText(profileFile, origText);
+            AppData.Profile.Load(profileFile);
+        }
     }
 
     static void CheckV520Features(string runtime, string sampleItemId)

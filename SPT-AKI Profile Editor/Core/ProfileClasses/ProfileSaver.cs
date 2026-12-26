@@ -319,6 +319,8 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
                         var edited = profile.Characters.Pmc.Quests.Where(x => x.Qid == quest.Qid).FirstOrDefault();
                         if (edited != null)
                         {
+                            if (questToken["startTime"] is JValue stVal && stVal.Type == JTokenType.Float)
+                                questToken["startTime"] = (long)Math.Round(Convert.ToDouble(stVal.Value, CultureInfo.InvariantCulture));
                             if (quest != null && quest.Status != edited.Status)
                             {
                                 questToken["status"] = edited.Status.ToString();
