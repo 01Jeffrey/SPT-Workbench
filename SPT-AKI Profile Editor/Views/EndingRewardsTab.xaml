@@ -1,0 +1,70 @@
+<UserControl x:Class="SPT_AKI_Profile_Editor.Views.EndingRewardsTab"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="Microsoft YaHei UI" FontSize="13">
+    <DockPanel Margin="0,1,4,0">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <DockPanel>
+                <Button x:Name="UnlockAll" Content="一键全部解锁" Style="{StaticResource PrimaryButton}"
+                        DockPanel.Dock="Right" Click="UnlockAll_Click" ToolTip="对所有结局补发缺少的外观与物品，不受勾选范围限制。" />
+                <Button x:Name="Repair" Content="检查并补齐结局奖励" Style="{StaticResource ActionButton}"
+                        DockPanel.Dock="Right" Margin="0,0,10,0" Click="Repair_Click" ToolTip="仅处理勾选的结局。" />
+                <TextBlock x:Name="Summary" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Text="仅发放外观与物品，不改变主线、实际结局或当前装备。补齐只处理勾选的组，默认勾选当前结局、已达成的结局，以及已有结局来源外观的组。"
+                       Opacity=".8" TextWrapping="Wrap" Margin="0,9,0,0" />
+        </StackPanel>
+        <TextBlock x:Name="Status" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,6,0,2" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Groups">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="12,7,12,5" BorderBrush="#406C809A" BorderThickness="1" CornerRadius="8" Margin="0,1,6,7">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="64" />
+                                        <ColumnDefinition Width="4*" />
+                                        <ColumnDefinition Width="108" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="#1C2736" CornerRadius="4" VerticalAlignment="Center" Height="64">
+                                        <Image Source="{Binding Image}" Stretch="Uniform" ToolTip="{Binding Name}" Margin="5" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,8,0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="0,0,12,0" />
+                                            <TextBlock Text="{Binding State}" Opacity=".75" VerticalAlignment="Center" />
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding Background}" TextWrapping="Wrap" Margin="0,4,0,3" />
+                                        <TextBlock Text="{Binding Items}" TextWrapping="Wrap" Opacity=".8" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource ActionButton}" Tag="{Binding Id}" Content="{Binding Action}"
+                                                IsEnabled="{Binding CanUnlock}" Click="UnlockGroup_Click" />
+                                        <CheckBox Content="纳入补齐" HorizontalAlignment="Center" Margin="0,6,0,0" Tag="{Binding Id}"
+                                                  IsChecked="{Binding Selected, Mode=OneWay}" Click="Selection_Click" />
+                                    </StackPanel>
+                                </Grid>
+                                <Expander Margin="0,3,0,0" Style="{StaticResource TransparentExpander}" Header="查看并单独解锁" Tag="{Binding Id}"
+                                          IsExpanded="{Binding Expanded, Mode=OneWay}" Expanded="ExpandGroup" Collapsed="CollapseGroup">
+                                    <ItemsControl ItemsSource="{Binding Details}" Margin="4,6,4,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,3">
+                                                    <Button DockPanel.Dock="Right" Tag="{Binding}" Content="{Binding Action}" Width="98"
+                                                            IsEnabled="{Binding CanUnlock}" Style="{StaticResource ActionButton}" Click="UnlockOne_Click" />
+                                                    <TextBlock Text="{Binding Kind}" Width="112" Opacity=".75" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Name}" ToolTip="{Binding Id}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

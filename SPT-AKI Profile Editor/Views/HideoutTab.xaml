@@ -417,5 +417,8 @@
                 </StackPanel>
             </Grid>
         </TabItem>
+        <TabItem Header="自定义外观">
+            <views:HideoutCustomizationTab />
+        </TabItem>
     </TabControl>
 </UserControl>

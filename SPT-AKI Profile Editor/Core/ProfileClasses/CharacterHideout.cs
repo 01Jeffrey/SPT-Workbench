@@ -8,6 +8,8 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
         private HideoutArea[] areas;
         private Dictionary<string, StartedHideoutProduction> production;
 
+        public Dictionary<string, string> Customization { get; set; }
+
         public HideoutArea[] Areas
         {
             get => areas;

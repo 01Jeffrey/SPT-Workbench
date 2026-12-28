@@ -1,6 +1,7 @@
 ﻿using Newtonsoft.Json;
 using SPT_AKI_Profile_Editor.Core.HelperClasses;
 using SPT_AKI_Profile_Editor.Helpers;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -72,6 +73,14 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
 
         internal string LoadedText { get; private set; }
         internal string LoadedPath { get; private set; }
+        internal PrestigeEditor Prestige { get; private set; }
+        internal TimeProvider Clock { get; set; } = TimeProvider.System;
+        private RewardContext rewards;
+        internal RewardContext Rewards => rewards ??= new RewardContext(this);
+        internal TimeSpan? NextMailExpiry() => rewards?.NextMailExpiry();
+
+        internal PrestigeEditor OpenPrestige() => Prestige ??= new PrestigeEditor(this,
+            PrestigeTier.Load(ServerInstallation.Current(), AppData.ServerDatabase));
 
         public void Load(string path)
         {
@@ -99,6 +108,9 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
             UserBuilds = profile.UserBuilds;
             LoadedPath = Path.GetFullPath(path);
             LoadedText = fileText;
+            rewards = null;
+            Prestige = null;
+            OnPropertyChanged(nameof(LoadedText));
 
             static void AddMisingHeadToServerDatabase(Character character)
             {
@@ -142,6 +154,7 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
 
         public bool IsProfileChanged()
             => ModdedEntitiesForRemoving.Count != 0 ||
+               Prestige?.Changed == true ||
                PendingMails.Count != 0 ||
                (ProfileHash != 0 && ProfileHash != JsonConvert.SerializeObject(this).GetHashCode());
 
