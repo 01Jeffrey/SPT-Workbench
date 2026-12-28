@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using SPT_AKI_Profile_Editor.Core.Enums;
 using SPT_AKI_Profile_Editor.Core.HelperClasses;
 using SPT_AKI_Profile_Editor.Core.ServerClasses;
@@ -12,6 +13,9 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
 {
     public class Character : BindableEntity
     {
+        [JsonProperty("Achievements")]
+        internal JObject Achievements { get; private set; } = new();
+
         public List<CharacterHideoutProduction> hideoutProductions;
         private string aid;
         private string pmcId;

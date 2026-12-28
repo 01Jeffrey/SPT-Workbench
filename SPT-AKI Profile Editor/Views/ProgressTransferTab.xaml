@@ -88,6 +88,12 @@
                             Content="{Binding AppLocalization.Translations[tab_clothing_title], FallbackValue=tab_clothing_title}"
                             IsChecked="{Binding SettingsModel.Clothing}"
                             Style="{StaticResource ItemCheckBox}" />
+                        <CheckBox
+                            Content="导入时覆盖普通服装（默认合并）"
+                            IsChecked="{Binding SettingsModel.ReplaceClothing}"
+                            IsEnabled="{Binding SettingsModel.Clothing}"
+                            ToolTip="覆盖会移除导入文件未列出的普通及扩展服装，保留成就、转生等来源的授权。"
+                            Style="{StaticResource SecondaryCheckBox}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource GroupBorder}">

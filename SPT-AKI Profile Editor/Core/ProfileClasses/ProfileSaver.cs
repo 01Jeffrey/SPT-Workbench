@@ -38,6 +38,8 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
                 SaveEntry.HideoutStartedCrafts => $"{AppData.AppLocalization.GetLocalizedString("tab_hideout_title")} ({AppData.AppLocalization.GetLocalizedString("tab_hideout_crafts")})",
                 SaveEntry.Bonuses => AppData.AppLocalization.GetLocalizedString("tab_stash_additional_lines"),
                 SaveEntry.Dialogues => "邮件发送",
+                SaveEntry.Prestige => "PvE 转生",
+                SaveEntry.Achievements => "成就",
                 _ => entry.ToString(),
             };
     }
@@ -76,7 +78,9 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
             HideoutCrafts,
             HideoutStartedCrafts,
             Bonuses,
-            Dialogues
+            Dialogues,
+            Prestige,
+            Achievements
         }
 
         private static JsonSerializerSettings SeriSettings => new()
@@ -117,6 +121,14 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
             WriteStash(scav, profile.Characters.Scav.Inventory, null, SaveEntry.StashScav);
             WriteUserBuilds(jobject);
             WritePendingMails(jobject);
+            try { profile.Prestige?.WriteTo(jobject); }
+            catch (Exception ex) { exceptions.Add(new(SaveEntry.Prestige, ex)); }
+            try
+            {
+                AppendAchievements(pmc, profile.Characters.Pmc.Achievements);
+                AppendAchievements(scav, profile.Characters.Scav.Achievements);
+            }
+            catch (Exception ex) { exceptions.Add(new(SaveEntry.Achievements, ex)); }
             if (exceptions.Count == 0)
             {
                 string json = SerializeProfile(jobject);
@@ -125,6 +137,15 @@ namespace SPT_AKI_Profile_Editor.Core.ProfileClasses
                 FileCommit.Write(savePath, json);
             }
             return exceptions;
+        }
+
+        private static void AppendAchievements(JToken character, JObject completed)
+        {
+            if (completed == null || completed.Count == 0) return;
+            character["Achievements"] ??= new JObject();
+            var destination = (JObject)character["Achievements"];
+            foreach (var (id, timestamp) in completed)
+                if (!destination.ContainsKey(id)) destination.Add(id, timestamp);
         }
 
         private static string SerializeProfile(JObject profileObject)

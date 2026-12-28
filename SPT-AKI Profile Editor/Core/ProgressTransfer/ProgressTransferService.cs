@@ -16,6 +16,9 @@ namespace SPT_AKI_Profile_Editor.Core.ProgressTransfer
         };
 
         public static void ImportProgress(SettingsModel settings, Profile profile, string filePath)
+            => ImportProgress(settings, profile, ReadProgress(filePath));
+
+        internal static ProfileProgress ReadProgress(string filePath)
         {
             string fileText = File.ReadAllText(filePath);
             ProfileProgress importedProgress = JsonConvert.DeserializeObject<ProfileProgress>(fileText);
@@ -32,6 +35,13 @@ namespace SPT_AKI_Profile_Editor.Core.ProgressTransfer
                 && importedProgress?.Builds == null)
                 throw new Exception(AppData.AppLocalization.GetLocalizedString("tab_progress_transfer_import_error"));
 
+            return importedProgress;
+        }
+
+        internal static void ImportProgress(SettingsModel settings, Profile profile, ProfileProgress importedProgress)
+        {
+            var clothing = settings.Clothing && importedProgress.Clothing != null
+                ? PlanClothing(profile, importedProgress, settings.ReplaceClothing).Result : null;
             var pmc = profile?.Characters?.Pmc;
             if (settings.Info.GroupState != false)
                 ImportCharactersInfo(settings.Info, importedProgress.Info, pmc, profile?.Characters?.Scav);
@@ -48,14 +58,36 @@ namespace SPT_AKI_Profile_Editor.Core.ProgressTransfer
             }
             if (settings.ExaminedItems && importedProgress.ExaminedItems != null)
                 pmc.Encyclopedia = importedProgress.ExaminedItems;
-            if (settings.Clothing && importedProgress.Clothing != null)
-            {
-                var notClothingUnlocks = profile.CustomisationUnlocks.Where(x => !x.IsSuitUnlock);
-                profile.CustomisationUnlocks = [.. notClothingUnlocks, .. importedProgress.Clothing.Select(x => new CustomisationUnlock(x))];
-            }
+            if (clothing != null)
+                profile.CustomisationUnlocks = clothing;
             ImportSkills(settings, importedProgress, pmc, profile?.Characters?.Scav);
             if (settings.Builds.GroupState != false && importedProgress.Builds != null)
                 ImportBuilds(settings, profile, importedProgress);
+        }
+
+        internal static (CustomisationUnlock[] Result, string[] RemovedIds) PlanClothing(
+            Profile profile, ProfileProgress imported, bool replace)
+        {
+            var requested = imported.Clothing.Where(x => !string.IsNullOrWhiteSpace(x)).ToHashSet();
+            var details = (imported.ClothingDetails ?? [])
+                .Where(x => x?.IsSuitUnlock == true && requested.Contains(x.Id))
+                .DistinctBy(x => x.Id).ToDictionary(x => x.Id);
+            List<CustomisationUnlock> result = [];
+            List<string> removed = [];
+            foreach (var grant in profile.CustomisationUnlocks)
+            {
+                if (replace && grant.IsManualSuitUnlock && !requested.Contains(grant.Id))
+                    removed.Add(grant.Id);
+                else
+                    result.Add(grant);
+            }
+            var owned = result.Select(x => x.Id).ToHashSet();
+            owned.UnionWith(AppData.ServerDatabase.GlobalCustomizationIds);
+            foreach (string id in requested)
+                if (owned.Add(id))
+                    result.Add(details.TryGetValue(id, out var grant) ? grant : new CustomisationUnlock(id));
+
+            return (result.ToArray(), removed.ToArray());
         }
 
         public static void ExportProgress(SettingsModel settings, Profile profile, string filePath)
@@ -81,7 +113,11 @@ namespace SPT_AKI_Profile_Editor.Core.ProgressTransfer
             if (settings.ExaminedItems)
                 profileProgress.ExaminedItems = pmc?.Encyclopedia;
             if (settings.Clothing)
-                profileProgress.Clothing = profile?.CustomisationUnlocks.Where(x => x.IsSuitUnlock).Select(x => x.Id).ToArray();
+            {
+                profileProgress.ClothingDetails = profile.CustomisationUnlocks.Where(x => x.IsSuitUnlock)
+                    .DistinctBy(x => x.Id).ToArray();
+                profileProgress.Clothing = profileProgress.ClothingDetails.Select(x => x.Id).ToArray();
+            }
             if (settings.Skills.GroupState != false)
                 ExportCommonSkills(settings, profile, profileProgress);
             if (settings.Masterings.GroupState != false)

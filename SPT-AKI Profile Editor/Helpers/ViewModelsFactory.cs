@@ -37,7 +37,7 @@ namespace SPT_AKI_Profile_Editor.Helpers
 
         public CleaningFromModsViewModel CleaningFromModsTab { get; } = new(dialogManager, saveCommand, cleaningService);
 
-        public ProgressTransferTabViewModel ProgressTransferTab { get; } = new(windowsDialogs, worker);
+        public ProgressTransferTabViewModel ProgressTransferTab { get; } = new(windowsDialogs, worker, dialogManager);
 
         public BackupsTabViewModel BackupsTab { get; } = new(dialogManager, worker, cleaningService);
     }

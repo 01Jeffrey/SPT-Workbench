@@ -14,6 +14,8 @@ namespace SPT_AKI_Profile_Editor.Core.ProgressTransfer
         public Dictionary<int, int> Hideout;
         public Dictionary<string, bool> ExaminedItems;
         public string[] Clothing;
+        // Keep the ID list for older exports and readers. Details retain source and mod-specific fields.
+        public CustomisationUnlock[] ClothingDetails;
         public SkillsProgress CommonSkills;
         public SkillsProgress MasteringSkills;
         public UnlockedInfo Crafts;

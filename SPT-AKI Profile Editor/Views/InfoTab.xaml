@@ -16,5 +16,8 @@
         <TabItem Header="{Binding AppLocalization.Translations[tab_info_scav], FallbackValue=tab_info_scav}">
             <extendedControls:Info Character="{Binding Profile.Characters.Scav}" />
         </TabItem>
+        <TabItem Header="PvE 转生">
+            <views:PrestigeTab />
+        </TabItem>
     </TabControl>
 </UserControl>

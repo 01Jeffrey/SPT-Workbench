@@ -323,6 +323,8 @@ namespace SPT_AKI_Profile_Editor.Core
 
         private static void LoadTraderSuits()
         {
+            var templates = Path.GetDirectoryName(Path.Combine(AppSettings.ServerPath, AppSettings.FilesList[SPTServerFile.items]));
+            ServerDatabase.LoadGlobalCustomizations(Path.Combine(templates, "customisationStorage.json"));
             ServerDatabase.TraderSuits = [];
             var traderSuits = new List<TraderSuit>();
             foreach (var tbase in Directory.GetDirectories(Path.Combine(AppSettings.ServerPath, AppSettings.DirsList[SPTServerDir.traders])))

@@ -44,6 +44,13 @@ internal static class Program
         }
         var original = JObject.Parse(File.ReadAllText(file));
         VerifyProfile(original);
+        PrestigeTests.Run(original);
+        HideoutCustomizationTests.Run(file);
+        AchievementTests.Run(original);
+        EndingRewardTests.Run(original);
+        ArenaRewardTests.Run(original);
+        RewardContextTests.Run(original);
+        ClothingTransferTests.Run(original);
         var nickname = "SPTTest";
         AppData.Profile.Characters.Pmc.Info.Nickname = nickname;
         AppData.Profile.Characters.Pmc.TarCoinBalance = 999999;
@@ -488,11 +495,35 @@ internal static class Program
                 AppData.Profile.Characters.Pmc.Aid = "1000001";
                 await Task.Delay(200);
                 Capture(window, "info.png");
+                var prestigePage = Descendants<TabItem>(window).Single(t => (string)t.Header == "PvE 转生");
+                var subTabs = (TabControl)ItemsControl.ItemsControlFromItemContainer(prestigePage);
+                prestigePage.IsSelected = true;
+                await Task.Delay(350);
+                var prestige = (SPT_AKI_Profile_Editor.Views.PrestigeTab)prestigePage.Content;
+                Require(prestige.Target.Items.Count == 7, "Prestige tab failed: " + prestige.Status.Text);
+                prestige.Target.SelectedItem = 6;
+                Capture(window, "prestige.png");
+                if (prestige.ApplyLevel.IsEnabled) prestige.ApplyLevel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                prestige.Target.SelectedItem = 0;
+                prestige.Repair.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Require(AppData.Profile.Prestige.Level == 6 && AppData.Profile.Prestige.Preview(6).Empty,
+                    "Repair should ignore the unapplied target: " + prestige.Status.Text);
+                prestige.Target.SelectedItem = 1;
+                if (prestige.UnlockPvp.IsEnabled)
+                    prestige.UnlockPvp.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Require(!prestige.UnlockPvp.IsEnabled && AppData.Profile.Prestige.PreviewPvp().Empty &&
+                    AppData.Profile.Prestige.Level == 6 && (int)prestige.Target.SelectedItem == 1,
+                    "PvP button should unlock through the applied level without changing the selection.");
+                await CheckPrestigeConflict(window, prestige);
+                subTabs.SelectedIndex = 0;
+                AppData.Profile.Load(AppData.Profile.LoadedPath);
+                await Task.Delay(250);
                 var health = Descendants<Button>(window).First(b => b.Content as string == "全部恢复");
                 health.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var head = AppData.Profile.Characters.Pmc.Health.BodyParts.Head.Health;
                 Require(head.Current == head.Maximum, "Health restore failed.");
                 AppData.Profile.Load(AppData.Profile.LoadedPath);
+                await CheckRewardTabs(window);
                 window.StashPage.IsSelected = true;
                 await Task.Delay(750);
                 window.Tuner.SelectTemplate(templateId);
@@ -597,7 +628,10 @@ internal static class Program
                 Capture(window, "compact.png");
                 Console.WriteLine("Add to stash and item filters passed.");
                 AppData.Profile.Load(AppData.Profile.LoadedPath);
-                Require(window.Pages.Items.Count == 18
+                Require(window.Pages.Items.Count == 21
+                    && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "Arena奖励")
+                    && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "结局奖励")
+                    && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "成就")
                     && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "关于")
                     && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "战局规则")
                     && window.Pages.Items.Cast<TabItem>().Any(page => (string)page.Header == "邮件发物")
@@ -623,6 +657,289 @@ internal static class Program
         };
         app.Run(window);
         if (failure != null) throw failure;
+    }
+
+    private static async Task CheckPrestigeConflict(MainWindow window, SPT_AKI_Profile_Editor.Views.PrestigeTab tab)
+    {
+        var profile = AppData.Profile;
+        string originalPath = profile.LoadedPath;
+        string fixture = Path.Combine(AppContext.BaseDirectory, "ui-conflict.json");
+        var data = JObject.Parse(profile.LoadedText);
+        var pmc = data["characters"]["pmc"];
+        pmc["Info"]["PrestigeLevels"]["pve"] = 2;
+        pmc["Info"]["PrestigeLevel"] = 2;
+        pmc["Info"]["Nickname"] = "Operator";
+        pmc["Prestige"] = new JObject(profile.Prestige.Tiers.Select(t => new JProperty(t.Id, 1000 + t.Level)));
+        File.WriteAllText(fixture, data.ToString());
+        try
+        {
+            profile.Load(fixture);
+            await Task.Delay(250);
+            tab.Target.SelectedItem = 3;
+            Require(tab.Conflict.IsVisible && !tab.Repair.IsEnabled && tab.ApplyLevel.IsEnabled &&
+                tab.Preview.Text.Contains("移除高阶记录 3 条"), "Excess records not previewed.");
+            Capture(window, "prestige-conflict.png");
+            tab.ApplyLevel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Require(!tab.Conflict.IsVisible && profile.Prestige.ContinuousLevel == 3 && profile.Prestige.Level == 3,
+                "Target-based repair failed.");
+
+            pmc["Info"]["PrestigeLevels"]["pve"] = 0;
+            pmc["Info"]["SelectedPrestigeGameMode"] = "pve";
+            pmc["Info"]["PrestigeGameMode"] = "regular";
+            ((JObject)pmc["Info"]).Remove("PrestigeLevel");
+            pmc["Prestige"] = new JObject();
+            File.WriteAllText(fixture, data.ToString());
+            profile.Load(fixture);
+            await Task.Delay(250);
+            Require(tab.Conflict.IsVisible && tab.Conflict.Text.Contains("regular") &&
+                tab.Conflict.Text.Contains("显示等级 缺失") && tab.Repair.IsEnabled, "Missing zero-level badge warning.");
+            tab.Repair.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Require(!tab.Conflict.IsVisible && profile.Prestige.Level == 0 && !tab.Repair.IsEnabled, "Zero-level badge repair.");
+        }
+        finally { profile.Load(originalPath); }
+    }
+
+    private static async Task CheckRewardTabs(MainWindow window)
+    {
+        // Always exercise the buttons, even when the input profile already owns every reward.
+        string originalPath = AppData.Profile.LoadedPath;
+        string fixture = Path.Combine(AppContext.BaseDirectory, "ui-rewards.json");
+        var data = JObject.Parse(AppData.Profile.LoadedText);
+        var pmc = data["characters"]["pmc"];
+        pmc["Info"]["PrestigeLevels"]["pve"] = 0;
+        pmc["Info"]["PrestigeLevel"] = 0;
+        pmc["TarCoinBalance"] = 0;
+        pmc["Skills"]["Common"].First(x => (string)x["Id"] == "Charisma")["Progress"] = 100;
+        pmc["Prestige"] = new JObject();
+        pmc["Achievements"] = new JObject();
+        data["characters"]["scav"]["Achievements"] = new JObject();
+        pmc["Ending"] = new JObject { ["current"] = "", ["achieved"] = new JArray() };
+        data["customisationUnlocks"] = new JArray();
+        data["dialogues"] = new JObject();
+        File.WriteAllText(fixture, data.ToString());
+        try
+        {
+            AppData.Profile.Load(fixture);
+            await CheckCustomizationTab(window);
+            await CheckAchievementsTab(window);
+            await CheckEndingRewardsTab(window);
+            await CheckArenaRewardsTab(window);
+            await CheckClothingOverwrite(window);
+            Console.WriteLine("PASS Required hideout, achievement, ending and Arena buttons on a zero-prestige profile.");
+        }
+        finally { AppData.Profile.Load(originalPath); }
+    }
+
+    private static async Task<Button> WaitForUnlockButton(DependencyObject parent, string scope)
+    {
+        // The expander can finish layout before WPF has created the detail buttons.
+        for (int i = 0; i < 100; i++)
+        {
+            var button = Descendants<Button>(parent).FirstOrDefault(b =>
+                b.IsVisible && b.IsEnabled && Equals(b.Content, "解锁"));
+            if (button != null) return button;
+            await Task.Delay(50);
+        }
+        throw new TimeoutException($"No visible, enabled unlock button in {scope}.");
+    }
+
+    private static async Task CheckClothingOverwrite(MainWindow window)
+    {
+        var page = window.Pages.Items.Cast<TabItem>().Single(t => Equals(t.Header, "进度转移"));
+        page.IsSelected = true;
+        await Task.Delay(250);
+        var view = (FrameworkElement)page.Content;
+        var vm = (SPT_AKI_Profile_Editor.Views.ProgressTransferTabViewModel)view.DataContext;
+        Require(!vm.SettingsModel.ReplaceClothing, "Clothing transfer should default to merging.");
+        var overwrite = Descendants<CheckBox>(view).Single(x => x.Content is string label && label.StartsWith("导入时覆盖"));
+        overwrite.SetCurrentValue(CheckBox.IsCheckedProperty, true);
+        Require(vm.SettingsModel.ReplaceClothing, "Overwrite checkbox is not bound.");
+        var profile = AppData.Profile;
+        var original = profile.LoadedPath;
+        try
+        {
+            var arena = new SPT_AKI_Profile_Editor.Core.ProfileClasses.ArenaRewardEditor(profile,
+                ServerInstallation.Current(), AppData.ServerDatabase);
+            arena.UnlockAll(SPT_AKI_Profile_Editor.Core.ProfileClasses.ArenaRewardGroup.ExtraClothing);
+            profile.Characters.Pmc.Info.Nickname = "Operator";
+            var before = profile.CustomisationUnlocks;
+            var decision = vm.ConfirmClothingOverwrite(new SPT_AKI_Profile_Editor.Core.ProgressTransfer.ProfileProgress { Clothing = [] });
+            MessageDialog dialog = null;
+            for (int i = 0; i < 100 && dialog == null; i++)
+            {
+                await Task.Delay(50);
+                dialog = Descendants<MessageDialog>(window).FirstOrDefault(d => d.IsVisible);
+            }
+            Require(dialog?.Message.Contains("54 件 Arena 扩展服装") == true, "Missing overwrite preview.");
+            await Task.Delay(300);
+            Capture(window, "clothing-overwrite.png");
+            Descendants<Button>(dialog).Single(b => b.IsVisible && Equals(b.Content, AppData.AppLocalization.GetLocalizedString("button_no")))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Require(!await decision.WaitAsync(TimeSpan.FromSeconds(5)) && ReferenceEquals(before, profile.CustomisationUnlocks),
+                "Cancelling preview changed clothing.");
+        }
+        finally
+        {
+            overwrite.SetCurrentValue(CheckBox.IsCheckedProperty, false);
+            profile.Load(original);
+        }
+        Console.WriteLine("PASS Clothing overwrite dialog and cancellation.");
+    }
+
+    private static async Task CheckArenaRewardsTab(MainWindow window)
+    {
+        var page = window.Pages.Items.Cast<TabItem>().Single(t => Equals(t.Header, "Arena奖励"));
+        page.IsSelected = true;
+        AppData.Profile.Characters.Pmc.Info.Nickname = "Operator";
+        await Task.Delay(350);
+        var tab = (SPT_AKI_Profile_Editor.Views.ArenaRewardsTab)page.Content;
+        Require(tab.Scope.Items.Count == 2, "Expected the pass rewards and extended clothing groups.");
+        Require(tab.Cards.Items.Count == 13, "Arena pass rewards missing: " + tab.Status.Text);
+        Capture(window, "arena-rewards.png");
+        var first = await WaitForUnlockButton(tab.Cards, "Arena pass");
+        string suitId = (string)first.Tag;
+        first.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(AppData.Profile.CustomisationUnlocks.Length == 1 &&
+            AppData.Profile.CustomisationUnlocks[0].Id == suitId, "Single Arena reward failed.");
+        tab.Category.SelectedItem = "头部";
+        Require(tab.Cards.Items.Count == 4, "Arena category filter failed.");
+        tab.UnlockAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(!tab.UnlockAll.IsEnabled, "Incomplete Arena bulk action.");
+        tab.Scope.SelectedValue = SPT_AKI_Profile_Editor.Core.ProfileClasses.ArenaRewardGroup.ExtraClothing;
+        tab.UpdateLayout();
+        Require(tab.Cards.Items.Count == 54, "Arena extended catalog missing.");
+        Capture(window, "arena-extra.png");
+        var extra = await WaitForUnlockButton(tab.Cards, "Arena extra clothing");
+        int before = AppData.Profile.CustomisationUnlocks.Length;
+        extra.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(AppData.Profile.CustomisationUnlocks.Length == before + 1, "Single extra suit failed.");
+        tab.UnlockAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        tab.OnlyMissing.IsChecked = true;
+        Require(tab.Cards.Items.Count == 0, "Extra suits not granted.");
+        tab.Scope.SelectedValue = SPT_AKI_Profile_Editor.Core.ProfileClasses.ArenaRewardGroup.BattlePass;
+        AppData.Profile.Load(AppData.Profile.LoadedPath);
+        await Task.Delay(250);
+        Require(!AppData.Profile.IsProfileChanged(), "Pending Arena grants survived profile reload.");
+    }
+
+    private static async Task CheckEndingRewardsTab(MainWindow window)
+    {
+        var page = window.Pages.Items.Cast<TabItem>().Single(t => Equals(t.Header, "结局奖励"));
+        page.IsSelected = true;
+        AppData.Profile.Characters.Pmc.Info.Nickname = "Operator";
+        await Task.Delay(350);
+        var tab = (SPT_AKI_Profile_Editor.Views.EndingRewardsTab)page.Content;
+        Require(tab.Groups.Items.Count == 4, "Ending rewards page failed: " + tab.Status.Text);
+        Capture(window, "endings.png");
+        var expander = Descendants<Expander>(tab.Groups).First();
+        expander.IsExpanded = true;
+        tab.UpdateLayout();
+        var single = await WaitForUnlockButton(expander, "ending details");
+        single.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        tab.UpdateLayout();
+        Require(AppData.Profile.CustomisationUnlocks.Length + AppData.Profile.PendingMails.Count == 1 &&
+            !tab.Repair.IsEnabled, "Per-item ending unlock or initial group selection failed.");
+        var check = Descendants<CheckBox>(tab.Groups).First();
+        check.IsChecked = true;
+        check.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(tab.Repair.IsEnabled, "Ending selection failed.");
+        tab.Repair.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(AppData.Profile.CustomisationUnlocks.Length == 5 && tab.UnlockAll.IsEnabled, "Ending repair scope failed.");
+        tab.UnlockAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(!tab.UnlockAll.IsEnabled && AppData.Profile.CustomisationUnlocks.Length == 20, "Ending unlock all failed.");
+        tab.Repair.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(tab.Status.Text.Contains("已检查"), "Repeated ending repair failed.");
+        AppData.Profile.Load(AppData.Profile.LoadedPath);
+        await Task.Delay(250);
+        Require(!AppData.Profile.IsProfileChanged(), "Ending rewards survived discard.");
+    }
+
+    private static async Task CheckAchievementsTab(MainWindow window)
+    {
+        var page = window.Pages.Items.Cast<TabItem>().Single(t => Equals(t.Header, "成就"));
+        page.IsSelected = true;
+        await Task.Delay(350);
+        var tab = (SPT_AKI_Profile_Editor.Views.AchievementsTab)page.Content;
+        Require(tab.Achievements.Items.Count == 133, "Achievement page failed: " + tab.Status.Text);
+        Require(tab.SkipFuturePrestige.IsChecked == true, "Future prestige achievements must default to skipped.");
+        AppData.Profile.Characters.Pmc.Info.Nickname = "Operator";
+        await Task.Delay(150);
+        Capture(window, "achievements.png");
+        tab.Search.Text = "6512ea46f7a078264a4376e4";
+        tab.UpdateLayout();
+        Require(tab.Achievements.Items.Count == 1, "Achievement search failed.");
+        var single = await WaitForUnlockButton(tab.Achievements, "achievements");
+        single.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(tab.Progress.Value == 1, "Individual achievement button failed.");
+        tab.UnlockAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(tab.Progress.Value == 127 && !tab.UnlockAll.IsEnabled && tab.PrestigeOptions.IsVisible,
+            "Default bulk action included future prestige.");
+        tab.SkipFuturePrestige.IsChecked = false;
+        Require(tab.UnlockAll.IsEnabled && tab.PrestigeWarning.Text.Contains("600 TC"), "Explicit full unlock or cost preview unavailable.");
+        tab.UnlockAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(!tab.UnlockAll.IsEnabled && tab.Progress.Value == 133, "Filtered view limited unlock all.");
+        tab.Search.Clear();
+        tab.Filter.SelectedIndex = 4;
+        Require(tab.Achievements.Items.Count == 25, "Hidden achievements missing.");
+        tab.Filter.SelectedIndex = 6;
+        Require(tab.Achievements.Items.Count == 3, "Arena achievement filter failed.");
+        tab.UpdateLayout();
+        Capture(window, "arena-clothing.png");
+        tab.Repair.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        int mails = AppData.Profile.PendingMails.Count;
+        tab.Repair.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(mails == AppData.Profile.PendingMails.Count && tab.Status.Text.Contains("已检查"), "Repeated repair failed.");
+        tab.Filter.SelectedIndex = 0;
+        AppData.Profile.Load(AppData.Profile.LoadedPath);
+        await Task.Delay(250);
+        Require(!AppData.Profile.IsProfileChanged(), "Uncommitted achievements survived reload.");
+    }
+
+    private static async Task CheckCustomizationTab(MainWindow window)
+    {
+        window.Pages.Items.Cast<TabItem>().Single(page => Equals(page.Header, "藏身处")).IsSelected = true;
+        await Task.Delay(250);
+        var page = Descendants<TabItem>(window).Single(t => Equals(t.Header, "自定义外观"));
+        page.IsSelected = true;
+        await Task.Delay(350);
+        var tab = (SPT_AKI_Profile_Editor.Views.HideoutCustomizationTab)page.Content;
+        Require(tab.Options.Items.Count == 113, "Hideout customization failed: " + tab.Status.Text);
+        var info = AppData.Profile.Characters.Pmc.Info;
+        var nickname = info.Nickname;
+        info.Nickname = "Operator";
+        await Task.Delay(150);
+        Capture(window, "customization.png");
+        tab.OnlyPreviews.IsChecked = true;
+        tab.UpdateLayout();
+        if (tab.Options.Items.Count > 0)
+        {
+            Require(Descendants<Image>(tab.Options).All(x => x.Source != null), "Missing hideout preview in image filter.");
+            Capture(window, "hideout-previews.png");
+        }
+        tab.OnlyPreviews.IsChecked = false;
+        tab.UpdateLayout();
+        info.Nickname = nickname;
+        var first = await WaitForUnlockButton(tab.Options, "hideout");
+        string id = (string)first.Tag;
+        tab.Search.Text = id;
+        tab.UpdateLayout();
+        Require(tab.Options.Items.Count == 1, "ID filter failed.");
+        var single = await WaitForUnlockButton(tab.Options, "filtered hideout");
+        single.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(AppData.Profile.CustomisationUnlocks.Single().Id == id, "Single unlock failed.");
+        tab.Search.Clear();
+        tab.Category.SelectedIndex = 1;
+        tab.OnlyMissing.IsChecked = true;
+        Require(tab.UnlockFiltered.IsEnabled && tab.Options.Items.Count > 0, "No filtered hideout options.");
+        tab.UnlockFiltered.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(tab.Options.Items.Count == 0 && tab.UnlockAll.IsEnabled, "Filtered unlock failed.");
+        tab.UnlockAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        tab.Category.SelectedIndex = 0;
+        Require(!tab.UnlockAll.IsEnabled && tab.Options.Items.Count == 0 &&
+            AppData.Profile.CustomisationUnlocks.Length == 83, "Global unlock respected a filter.");
+        AppData.Profile.Load(AppData.Profile.LoadedPath);
+        await Task.Delay(300);
+        Require(tab.UnlockAll.IsEnabled && !AppData.Profile.IsProfileChanged(), "Reload failed to discard unlocks.");
     }
 
     static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject

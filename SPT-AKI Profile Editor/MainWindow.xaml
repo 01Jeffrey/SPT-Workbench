@@ -166,6 +166,15 @@
         <views:WorkbenchPage Header="技能" Glyph="ChartSimpleSolid" Section="角色与进度">
             <views:SkillsTab DataContext="{Binding ViewModels.SkillsTab}" />
         </views:WorkbenchPage>
+        <views:WorkbenchPage Header="成就" Glyph="TrophySolid">
+            <views:AchievementsTab />
+        </views:WorkbenchPage>
+        <views:WorkbenchPage Header="结局奖励" Glyph="FlagCheckeredSolid">
+            <views:EndingRewardsTab />
+        </views:WorkbenchPage>
+        <views:WorkbenchPage Header="Arena奖励" Glyph="MedalSolid">
+            <views:ArenaRewardsTab />
+        </views:WorkbenchPage>
         <views:WorkbenchPage Header="武器专精" Glyph="CrosshairsSolid">
             <views:MasteringTab DataContext="{Binding ViewModels.MasteringTab}" />
         </views:WorkbenchPage>

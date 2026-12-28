@@ -19,16 +19,21 @@ namespace SPT_AKI_Profile_Editor.Core.ServerClasses
             AppData.ServerDatabase.LocalesGlobal.ContainsKey(SuiteId.Name()) ? AppData.ServerDatabase.LocalesGlobal[SuiteId.Name()] : SuiteId;
 
         [JsonIgnore]
+        public bool CanEdit => AppData.ServerDatabase.GlobalCustomizationsLoaded &&
+            !AppData.ServerDatabase.GlobalSuitIds.Contains(SuiteId);
+
+        [JsonIgnore]
         public bool Boughted
         {
-            get => AppData.Profile?.CustomisationUnlocks?.Any(x => x.IsSuitUnlock && x.Id == SuiteId) ?? false;
+            get => AppData.ServerDatabase.GlobalSuitIds.Contains(SuiteId) ||
+                AppData.Profile?.CustomisationUnlocks?.Any(x => x.Id == SuiteId) == true;
             set
             {
-                if (AppData.Profile?.CustomisationUnlocks == null)
+                if (!CanEdit || AppData.Profile?.CustomisationUnlocks == null)
                     return;
                 if (value)
                 {
-                    if (!AppData.Profile.CustomisationUnlocks.Any(x => x.IsSuitUnlock && x.Id == SuiteId))
+                    if (!Boughted)
                         AppData.Profile.CustomisationUnlocks = [.. AppData.Profile.CustomisationUnlocks, new CustomisationUnlock(SuiteId)];
                 }
                 else
