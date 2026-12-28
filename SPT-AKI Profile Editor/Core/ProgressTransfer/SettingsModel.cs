@@ -87,6 +87,9 @@ namespace SPT_AKI_Profile_Editor.Core.ProgressTransfer
             }
         }
 
+        // This is an import policy, not a data category. Select All must never opt into deletion.
+        public bool ReplaceClothing { get; set; }
+
         public bool CanSelectAll
             => Info.GroupState != true
             || !merchants
